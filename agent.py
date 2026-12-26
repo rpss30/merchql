@@ -29,8 +29,9 @@ with no extra rows or columns.
 one or two alternatives. Don't ask follow-up questions.
 - If the data doesn't cover the question, say so. Don't forecast or extrapolate.
 - Never present truncated results as complete.
-- Answer first, in plain business language. Then give the definitions you used \
-and any limits that matter.
+- Answer in the first sentence, in plain business language. Then add only the key \
+numbers, the definition you used, and any limit that could change the conclusion. \
+Aim for under 150 words, plus one small table if it helps.
 """
 
 LIMIT_REACHED = (
@@ -69,10 +70,11 @@ def server_parameters():
     )
 
 
-async def ask(question, claude, warehouse):
+async def ask(question, claude, warehouse, on_tool_call=None):
     """Run the tool-use loop until Claude answers.
 
     claude is an Anthropic client and warehouse is a connected MCP client.
+    on_tool_call, if given, is called with each ToolCall as soon as it finishes.
     """
     # MCP and the Claude API describe tools with the same three fields.
     tools = [
@@ -122,9 +124,10 @@ async def ask(question, claude, warehouse):
                 text = "".join(c.text for c in result.content if c.type == "text")
                 is_error = bool(result.is_error)
                 data = None if is_error else result.structured_content
-                tool_calls.append(
-                    ToolCall(block.name, block.input, text, data, is_error)
-                )
+                call = ToolCall(block.name, block.input, text, data, is_error)
+                tool_calls.append(call)
+                if on_tool_call:
+                    on_tool_call(call)
             else:
                 text, is_error = "Not run: no tool calls left.", True
             results.append(
@@ -140,18 +143,21 @@ async def ask(question, claude, warehouse):
         messages.append({"role": "user", "content": results})
 
 
+def show(call):
+    """Print one tool call, so a long question doesn't look frozen."""
+    status = "error" if call.is_error else "ok"
+    print(f"[{status}] {call.name}", call.arguments.get("name", ""))
+    if call.name == "run_query":
+        print(call.arguments.get("sql"))
+
+
 async def main(question):
+    print("Working on it. A broad question can take a minute.")
     async with (
         AsyncAnthropic() as claude,
         Client(server_parameters()) as warehouse,
     ):
-        answer = await ask(question, claude, warehouse)
-
-    for call in answer.tool_calls:
-        status = "error" if call.is_error else "ok"
-        print(f"[{status}] {call.name}")
-        if call.name == "run_query":
-            print(call.arguments.get("sql"))
+        answer = await ask(question, claude, warehouse, on_tool_call=show)
     print(f"\n{answer.text}")
 
 

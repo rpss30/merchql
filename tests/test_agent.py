@@ -42,10 +42,10 @@ def queries(*statements):
     return SimpleNamespace(stop_reason="tool_use", content=blocks)
 
 
-def ask(claude):
+def ask(claude, **options):
     async def run():
         async with Client(mcp) as warehouse:
-            return await agent.ask("a question", claude, warehouse)
+            return await agent.ask("a question", claude, warehouse, **options)
 
     return asyncio.run(run())
 
@@ -78,6 +78,14 @@ def test_a_failed_query_goes_back_as_an_error():
     result = claude.requests[1]["messages"][-1]["content"][0]
     assert result["is_error"] is True
     assert '"revenue" does not exist' in result["content"]
+
+
+def test_reports_each_tool_call_before_the_answer():
+    reported = []
+    claude = ScriptedClaude(queries("SELECT 1"), queries("SELECT 2"), says("Done."))
+    answer = ask(claude, on_tool_call=reported.append)
+    assert reported == answer.tool_calls
+    assert [call.arguments["sql"] for call in reported] == ["SELECT 1", "SELECT 2"]
 
 
 def test_stops_at_the_tool_call_limit(monkeypatch):
