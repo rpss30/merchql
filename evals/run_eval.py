@@ -3,6 +3,8 @@
 Usage, from the project folder:
     python -m evals.run_eval evals/questions.jsonl retail_uk
     python -m evals.run_eval evals/questions.jsonl retail_uk --only q01 q10
+    python -m evals.run_eval evals/questions.jsonl retail_uk \\
+        --context contexts/retail_uk.md
 
 The dataset name picks the connection settings in evals/datasets.json.
 """
@@ -153,6 +155,7 @@ def main():
     parser.add_argument("questions", type=Path, help="a .jsonl questions file")
     parser.add_argument("dataset", help="a name in evals/datasets.json")
     parser.add_argument("--only", nargs="+", metavar="ID", help="run only these")
+    parser.add_argument("--context", type=Path, help="a business context file")
     options = parser.parse_args()
 
     datasets = json.loads((EVALS / "datasets.json").read_text())
@@ -160,6 +163,12 @@ def main():
         parser.error(f"unknown dataset. Choose from: {', '.join(datasets)}")
     # The agent passes these settings on to the MCP server it starts.
     os.environ.update(datasets[options.dataset])
+    # Without --context this is the baseline, whatever the shell has set.
+    os.environ.pop("RETAILQ_CONTEXT", None)
+    if options.context:
+        if not options.context.is_file():
+            parser.error(f"no such context file: {options.context}")
+        os.environ["RETAILQ_CONTEXT"] = str(options.context.resolve())
 
     items = [json.loads(line) for line in options.questions.read_text().splitlines()]
     if options.only:
@@ -178,6 +187,7 @@ def main():
         "started": started.isoformat(timespec="seconds"),
         "dataset": options.dataset,
         "questions_file": str(options.questions),
+        "context_file": str(options.context) if options.context else None,
         "model": agent.MODEL,
         "instructions": agent.INSTRUCTIONS,
         "records": records,
