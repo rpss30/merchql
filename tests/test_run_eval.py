@@ -15,7 +15,8 @@ from server import mcp, run_query
 GOLD = [["Germany", 10.5], ["France", 7.25]]
 QUESTIONS = [
     json.loads(line)
-    for line in Path("evals/questions.jsonl").read_text().splitlines()
+    for name in ("questions.jsonl", "questions_manager.jsonl")
+    for line in (Path("evals") / name).read_text().splitlines()
 ]
 
 

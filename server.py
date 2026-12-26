@@ -1,7 +1,8 @@
 """RetailQ MCP server: read-only tools over a Postgres warehouse.
 
 Which warehouse is set by RETAILQ_DB, RETAILQ_SCHEMA and RETAILQ_ROLE, so
-nothing here is specific to one dataset.
+nothing here is specific to one dataset. RETAILQ_CONTEXT can name a file of
+business context for that warehouse.
 
 The host starts this file and talks to it over stdin and stdout, so nothing
 here may print to stdout. Logs go to stderr.
@@ -9,6 +10,7 @@ here may print to stdout. Logs go to stderr.
 
 import logging
 import os
+from pathlib import Path
 from typing import Any
 
 import psycopg
@@ -25,6 +27,7 @@ mcp = MCPServer("retailq")
 DATABASE = os.environ.get("RETAILQ_DB", "retailq")
 SCHEMA = os.environ.get("RETAILQ_SCHEMA", "mart")
 ROLE = os.environ.get("RETAILQ_ROLE", "retailq_reader")
+CONTEXT_FILE = os.environ.get("RETAILQ_CONTEXT")
 
 MAX_ROWS = 200
 TIMEOUT_SECONDS = 10
@@ -74,6 +77,18 @@ def check_sql(sql):
             raise ToolError("set_config is not allowed. Remove it from the query.")
 
 
+def table_notes(name):
+    """Return the context file's section about one table, or None."""
+    if not CONTEXT_FILE:
+        return None
+    sections = Path(CONTEXT_FILE).read_text().split("\n## ")
+    for section in sections[1:]:  # the first part is the file's introduction
+        heading, _, body = section.partition("\n")
+        if heading.strip() == name:
+            return body.strip()
+    return None
+
+
 @mcp.tool()
 def list_tables() -> list[str]:
     """List all available tables in the warehouse.
@@ -95,10 +110,11 @@ def list_tables() -> list[str]:
 
 
 @mcp.tool()
-def describe_table(name: str) -> list[dict[str, str]]:
+def describe_table(name: str) -> dict[str, Any]:
     """Show the columns and data types of an available warehouse table.
 
-    Call this before writing SQL that references the table.
+    Call this before writing SQL that references the table. If the result has
+    notes, follow their definitions.
     """
     valid_names = list_tables()
     if name not in valid_names:
@@ -116,7 +132,13 @@ def describe_table(name: str) -> list[dict[str, str]]:
             """,
             (name,),
         ).fetchall()
-    return [{"column": column, "type": data_type} for column, data_type in rows]
+    result = {
+        "columns": [{"column": column, "type": data_type} for column, data_type in rows]
+    }
+    notes = table_notes(name)
+    if notes:
+        result["notes"] = notes
+    return result
 
 
 @mcp.tool()
