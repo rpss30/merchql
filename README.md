@@ -7,11 +7,11 @@ A store manager asks a sales question in plain English. An LLM agent answers it 
 ## How it works
 
 ```mermaid
-flowchart LR
-    R[Raw data] --> C[Cleaning] --> M[(Star schema<br/>mart)]
-    M <-->|read-only role| S[MCP server<br/>list_tables<br/>describe_table<br/>run_query]
-    S <--> A[LLM agent, or another<br/>MCP host such as<br/>Claude Desktop]
-    U[Manager] <--> A
+flowchart TB
+    U[Manager] <--> A[LLM agent, or another<br/>MCP host such as<br/>Claude Desktop]
+    A <--> S[MCP server<br/>list_tables<br/>describe_table<br/>run_query]
+    S <-->|read-only role| M[(Star schema<br/>mart)]
+    R[Raw data] --> C[Cleaning] --> M
 ```
 
 The agent and server contain no table names or business rules. Those live in one context file per warehouse. More detail: [design](docs/mcp-design.md), [data model](docs/data_model.md).
