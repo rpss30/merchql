@@ -1,7 +1,7 @@
 -- fact_sales: one row per product line on an invoice.
 -- Holds both sale lines (positive values) and return lines (negative values), so
 -- summing line_value gives net sales; filter on line_type for gross sales or returns.
--- customer_key is NULL for lines without a customer ID (DQ-10); those lines count
+-- customer_key is NULL for lines without a customer ID; those lines count
 -- toward sales and product metrics but not customer metrics.
 
 CREATE TABLE mart.fact_sales (

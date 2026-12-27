@@ -61,7 +61,7 @@ FROM staging.transactions
 WHERE include_in_sales OR include_in_returns
 ORDER BY country;
 
--- dim_product: one row per stock code, with its canonical description (DQ-08).
+-- dim_product: one row per stock code, with its most common description.
 CREATE TABLE mart.dim_product (
     product_key         integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     stock_code          text NOT NULL UNIQUE,
@@ -75,7 +75,7 @@ WHERE include_in_sales OR include_in_returns
 ORDER BY stock_code;
 
 -- dim_customer: one row per identified customer.
---   primary_country_key: country of the customer's most frequent lines (DQ-12);
+--   primary_country_key: country of the customer's most frequent lines;
 --     ties go to the country of their most recent line.
 --   first_purchase_date: date of the first sale line in the data. NULL for
 --     customers who only appear on returns (their purchase predates the data).

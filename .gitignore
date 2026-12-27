@@ -8,12 +8,14 @@
 .venv/
 __pycache__/
 *.pyc
-.ipynb_checkpoints/
 
 # data (downloaded or generated locally, not committed)
 data/raw/
 data/interim/
 data/processed/
+
+# personal notes
+docs/how-it-works.md
 
 # secrets
 .env

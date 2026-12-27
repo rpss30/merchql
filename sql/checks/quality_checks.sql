@@ -1,5 +1,5 @@
--- Quality checks for the star schema. Expected totals come from the headline
--- table in docs/data_quality_log.md. Any failed check raises an error.
+-- Quality checks for the star schema. The expected totals are fixed values for
+-- this dataset, first checked against the raw file. Any failed check raises an error.
 
 CREATE TEMP TABLE check_results AS
 WITH staged AS (
