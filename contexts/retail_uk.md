@@ -2,8 +2,7 @@
 
 Business context for the tables in this warehouse. `describe_table` returns the
 section whose heading matches the table name, so each fact sits with the table it
-is about. The definitions come from `docs/data_model.md` and
-`docs/business_questions.md`.
+is about. The definitions match `docs/data_model.md`.
 
 ## mart.fact_sales
 

@@ -1,6 +1,6 @@
 # RetailQ MCP Server — Design
 
-This document describes the proposed design, not a finished implementation. The limits (200 rows, 10 seconds, 10 tool calls) are starting values, to be revisited after evaluation.
+This document was written before the code, as the plan for it. The limits (200 rows, 10 seconds, 10 tool calls) were starting values, and they were kept after evaluation. Results are in the [README](../README.md#accuracy).
 
 ## 1. Problem and Purpose
 
@@ -44,6 +44,10 @@ PostgreSQL warehouse
 4. The server checks the request, queries PostgreSQL if needed, and returns the result.
 5. The LLM either asks for another tool call or writes a plain-English answer.
 
+### One server, any warehouse
+
+The database, schema and read-only role come from settings, and facts about the data come from one context file per warehouse. The agent and server contain no table names or business rules, so the same code can serve a second warehouse.
+
 ### Transport
 
 The host launches the server as a local subprocess. Requests arrive on standard input and responses leave on standard output, as JSON-RPC messages. Logs go to standard error so they don't interfere with the protocol.
@@ -57,7 +61,7 @@ The host launches the server as a local subprocess. Requests arrive on standard 
 - **Purpose:** lets the model discover which tables exist before writing SQL.
 - **Inputs:** none.
 - **Output:** the five `mart` tables, e.g. `["mart.fact_sales", "mart.dim_date", ...]`.
-- **Description the model sees:** "List all available tables in the RetailQ sales warehouse. Call this first to discover available data. Use the returned schema-qualified table names when writing SQL."
+- **Description the model sees:** "List all available tables in the warehouse. Call this first to discover available data. Use the returned schema-qualified table names when writing SQL."
 
 **Design decision:** names include the schema because a bare `fact_sales` fails unless PostgreSQL's `search_path` is changed. Full names work regardless of session settings.
 
@@ -68,7 +72,7 @@ The host launches the server as a local subprocess. Requests arrive on standard 
 - **Output, baseline version:** column names and data types.
 - **Output, context version:** also a short table description, notes on ambiguous columns and facts about the data.
 - **If the table is invalid or not allowed:** an error that lists the valid table names.
-- **Description the model sees:** "Show the columns and data types of an available warehouse table. Call this before writing SQL that references the table."
+- **Description the model sees:** "Show the columns and data types of an available warehouse table. Call this before writing SQL that references the table. If the result has notes, follow their definitions."
 
 The baseline lets the evaluation measure what business context adds (section 8). The context version includes these facts:
 
@@ -83,7 +87,7 @@ The baseline lets the evaluation measure what business context adds (section 8).
 - **Purpose:** runs the model's SQL and returns the results.
 - **Inputs:** `sql`, a single read-only SELECT query.
 - **Output:** `columns`, `rows` (at most 200), `returned_row_count`, `truncated` and an optional `message`.
-- **Description the model sees:** "Execute a single read-only SELECT query against the RetailQ warehouse. Returns at most 200 rows. Aggregate or filter data when analysing large datasets."
+- **Description the model sees:** "Run a single read-only PostgreSQL SELECT query against the warehouse. Returns at most 200 rows. Aggregate or filter in SQL when the data is large. If truncated is true, more rows exist than were returned."
 
 Example response:
 

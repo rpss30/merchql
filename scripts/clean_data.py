@@ -1,8 +1,7 @@
 """Clean the raw Online Retail II data and write an analysis-ready transactions file.
 
-Applies the treatments in docs/data_quality_log.md. Only true duplicates are
-removed (DQ-01, DQ-02); every other issue becomes a flag, so excluded rows stay
-traceable. Downstream metrics filter on `include_in_sales` and `include_in_returns`.
+Only true duplicates are removed. Every other issue becomes a flag, so excluded
+rows stay traceable. Downstream metrics filter on `include_in_sales` and `include_in_returns`.
 
 Input:  data/raw/online_retail_ii.csv        (from scripts/download_data.py)
 Output: data/processed/transactions_clean.csv
@@ -16,11 +15,12 @@ ROOT = Path(__file__).resolve().parent.parent
 RAW_CSV = ROOT / "data" / "raw" / "online_retail_ii.csv"
 OUT_CSV = ROOT / "data" / "processed" / "transactions_clean.csv"
 
-# DQ-01: both sheets contain 1-9 Dec 2010; the 2010-2011 sheet's copy is kept
+# Both sheets contain 1-9 Dec 2010; the 2010-2011 sheet's copy is kept
 OVERLAP_SHEET = "Year 2009-2010"
 OVERLAP_START = pd.Timestamp("2010-12-01")
 
-# DQ-07: service, fee, manual, accounting, test and voucher codes (upper case, see DQ-15)
+# Not merchandise: service, fee, manual, accounting, test and voucher codes.
+# Upper case, because add_flags upper-cases every stock code first.
 NON_PRODUCT_CODES = {
     "POST", "DOT", "C2", "C3",                      # postage and carriage
     "BANK CHARGES", "AMAZONFEE", "CRUK",            # fees and commission
@@ -30,7 +30,7 @@ NON_PRODUCT_CODES = {
 }
 NON_PRODUCT_PREFIXES = ("GIFT_",)                   # gift vouchers, e.g. gift_0001_20
 
-# DQ-11: labels that are ambiguous or unreadable on maps
+# Labels that are ambiguous or unreadable on maps
 COUNTRY_MAP = {
     "EIRE": "Ireland",
     "RSA": "South Africa",
@@ -38,7 +38,7 @@ COUNTRY_MAP = {
     "Korea": "South Korea",
 }
 
-# DQ-13: data ends on 2011-12-09
+# The data ends on 2011-12-09, so December 2011 is incomplete
 PARTIAL_MONTH_START = pd.Timestamp("2011-12-01")
 
 RAW_COLUMNS = {
@@ -64,16 +64,16 @@ def load_raw() -> pd.DataFrame:
 def remove_duplicates(df: pd.DataFrame, log: dict) -> pd.DataFrame:
     overlap = (df["source_sheet"] == OVERLAP_SHEET) & (df["InvoiceDate"] >= OVERLAP_START)
     df = df[~overlap]
-    log["DQ-01 sheet overlap removed"] = int(overlap.sum())
+    log["sheet overlap removed"] = int(overlap.sum())
 
     dupes = df.duplicated(subset=list(RAW_COLUMNS), keep="first")
     df = df[~dupes]
-    log["DQ-02 exact duplicates removed"] = int(dupes.sum())
+    log["exact duplicates removed"] = int(dupes.sum())
     return df.drop(columns="source_sheet").rename(columns=RAW_COLUMNS).reset_index(drop=True)
 
 
 def classify_transactions(df: pd.DataFrame) -> pd.Series:
-    """DQ-03, DQ-04, DQ-05: sale, cancellation, bad-debt adjustment or stock write-off."""
+    """Label each line: sale, cancellation, bad-debt adjustment or stock write-off."""
     kind = pd.Series("sale", index=df.index)
     kind[df["invoice"].str.startswith("C")] = "cancellation"
     kind[df["invoice"].str.startswith("A")] = "adjustment"
@@ -86,7 +86,7 @@ def clean_text(s: pd.Series) -> pd.Series:
 
 
 def canonical_descriptions(df: pd.DataFrame) -> pd.Series:
-    """DQ-08: most frequent description on each code's priced sale lines.
+    """Most frequent description on each code's priced sale lines.
 
     Codes that never appear on a priced sale fall back to their most frequent
     description on any line. Ties are broken alphabetically so output is stable.
@@ -105,15 +105,15 @@ def canonical_descriptions(df: pd.DataFrame) -> pd.Series:
 
 
 def add_flags(df: pd.DataFrame) -> pd.DataFrame:
-    # DQ-15: variant suffixes are sometimes keyed in lower case (15056bl vs 15056BL)
+    # Variant suffixes are sometimes keyed in lower case (15056bl vs 15056BL)
     df["stock_code"] = df["stock_code"].str.upper()
     df["transaction_type"] = classify_transactions(df)
     df["is_product"] = ~(
         df["stock_code"].isin(NON_PRODUCT_CODES)
         | df["stock_code"].str.startswith(NON_PRODUCT_PREFIXES)
     )
-    df["is_priced"] = df["unit_price"] > 0                       # DQ-06
-    df["has_customer"] = df["customer_id"].notna()               # DQ-10
+    df["is_priced"] = df["unit_price"] > 0
+    df["has_customer"] = df["customer_id"].notna()
     df["is_partial_month"] = df["invoice_date"] >= PARTIAL_MONTH_START
 
     df["description"] = clean_text(df["description_raw"])
@@ -128,7 +128,7 @@ def add_flags(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def validate(raw_rows: int, df: pd.DataFrame, log: dict) -> None:
-    removed = log["DQ-01 sheet overlap removed"] + log["DQ-02 exact duplicates removed"]
+    removed = log["sheet overlap removed"] + log["exact duplicates removed"]
     assert raw_rows - removed == len(df), "row counts do not reconcile"
     assert not df.duplicated().any(), "duplicates remain"
     assert (df.loc[df["include_in_sales"], "quantity"] > 0).all(), "sales line with non-positive quantity"
