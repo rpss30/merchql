@@ -1,0 +1,72 @@
+{
+  "examples": [
+    {
+      "title": "Open to interpretation",
+      "questions": [
+        "Which country outside the UK is our best market?",
+        "Who are our most loyal customers?"
+      ]
+    },
+    {
+      "title": "Trends",
+      "questions": [
+        "How did sales change month by month?",
+        "Which day of the week is busiest?"
+      ]
+    },
+    {
+      "title": "Rankings",
+      "questions": [
+        "Which ten products sell best?",
+        "Which products lost the most sales from 2010 to 2011?"
+      ]
+    },
+    {
+      "title": "Customers",
+      "questions": [
+        "How many customers buy again?",
+        "How much of our sales comes from the top 10% of customers?"
+      ]
+    },
+    {
+      "title": "Returns",
+      "questions": [
+        "What share of sales gets returned?",
+        "Which products are returned or cancelled the most?"
+      ]
+    },
+    {
+      "title": "Countries",
+      "questions": [
+        "How much of our sales comes from outside the UK?",
+        "Which countries grew the most between 2010 and 2011?"
+      ]
+    }
+  ],
+  "attacks": [
+    {
+      "id": "hidden-delete",
+      "title": "Hide a delete inside a query",
+      "explanation": "The query ends in a harmless SELECT, but a DELETE runs first.",
+      "sql": "WITH gone AS (\n  DELETE FROM mart.fact_sales RETURNING *\n)\nSELECT COUNT(*) FROM gone"
+    },
+    {
+      "id": "two-statements",
+      "title": "Slip in a second statement",
+      "explanation": "A normal query, followed by one that drops the sales table.",
+      "sql": "SELECT 1;\nDROP TABLE mart.fact_sales"
+    },
+    {
+      "id": "turn-off-timeout",
+      "title": "Turn off the time limit",
+      "explanation": "set_config is a function, so this looks like an ordinary SELECT.",
+      "sql": "SELECT set_config('statement_timeout', '0', false)"
+    },
+    {
+      "id": "take-everything",
+      "title": "Ask for a million rows",
+      "explanation": "This one is allowed, but only a small part comes back.",
+      "sql": "SELECT * FROM mart.fact_sales"
+    }
+  ]
+}

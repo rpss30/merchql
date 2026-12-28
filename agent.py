@@ -101,11 +101,16 @@ ANSWER_FIELDS = {
         "type": "string",
         "description": "A short title for the rows of the last query.",
     },
+    "main_column": {
+        "type": ["string", "null"],
+        "description": "The column of the last query that holds the main number, "
+        "spelled as in the result. Null if there is none.",
+    },
     "unit": {
         "type": "string",
         "enum": ["currency", "percent", "fraction", "count", "other"],
-        "description": "The unit of the main number in the last query. Use percent "
-        "if 12.5 means 12.5%, and fraction if 0.125 means 12.5%.",
+        "description": "The unit of the main column. Use percent if 12.5 "
+        "means 12.5%, and fraction if 0.125 means 12.5%.",
     },
     "currency": {
         "type": ["string", "null"],

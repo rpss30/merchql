@@ -19,3 +19,6 @@ docs/how-it-works.md
 
 # secrets
 .env
+
+# web demo data (limits and question log)
+demo.db*
