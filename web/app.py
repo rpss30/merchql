@@ -20,6 +20,7 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.sse import EventSourceResponse, ServerSentEvent
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, StringConstraints
 
 import agent
@@ -267,10 +268,12 @@ def create_app(claude=None, now=time.time):
     async def all_tables():
         if not saved_tables:
             names = (await call_tool("list_tables", {}))["result"]
-            tables = [
-                {"name": name, **await call_tool("describe_table", {"name": name})}
-                for name in names
-            ]
+            tables = []
+            for name in names:
+                description = await call_tool("describe_table", {"name": name})
+                sql = f"SELECT COUNT(*) FROM {name}"
+                count = (await call_tool("run_query", {"sql": sql}))["rows"][0][0]
+                tables.append({"name": name, "row_count": count, **description})
             saved_tables[:] = tables
         return saved_tables
 
@@ -321,5 +324,11 @@ def create_app(claude=None, now=time.time):
             "row_count": data["returned_row_count"] if data else None,
             "seconds": round(time.monotonic() - started, 2),
         }
+
+    # The built page, if there is one. This goes last because it takes every
+    # address that the routes above did not.
+    page = Path(os.environ.get("DEMO_PAGE", "frontend/dist"))
+    if page.is_dir():
+        app.mount("/", StaticFiles(directory=page, html=True))
 
     return app

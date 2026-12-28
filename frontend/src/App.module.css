@@ -1,0 +1,36 @@
+.app {
+  display: grid;
+  height: 100dvh;
+  grid-template-columns: 264px minmax(0, 1fr);
+}
+.withPanel {
+  grid-template-columns: 264px minmax(0, 1fr) 400px;
+}
+.app main {
+  position: relative;
+  overflow: auto;
+  min-width: 0;
+}
+.problem {
+  display: grid;
+  height: 100%;
+  padding: 24px;
+  align-content: center;
+  gap: 16px;
+  justify-items: center;
+  text-align: center;
+}
+@media (max-width: 1180px) {
+  .withPanel {
+    grid-template-columns: 264px minmax(0, 1fr);
+  }
+}
+@media (max-width: 800px) {
+  .app {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .app main {
+    grid-row: 2;
+  }
+}

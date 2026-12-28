@@ -1,0 +1,134 @@
+.panel {
+  overflow: auto;
+  padding: 20px 22px;
+  border-left: 1px solid var(--line);
+  background: var(--surface);
+}
+.panel:focus {
+  outline: 0;
+}
+.panel header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+.panel h2 {
+  font-size: 17px;
+  font-weight: 600;
+}
+.panel header button {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  margin-right: -8px;
+  border-radius: 8px;
+  place-items: center;
+}
+.panel header button:hover {
+  background: var(--sunk);
+}
+.tabs {
+  display: flex;
+  gap: 22px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+.tabs button {
+  margin-bottom: -1px;
+  padding: 8px 0;
+  border-bottom: 2px solid transparent;
+  color: var(--soft);
+  font-weight: 500;
+}
+.tabs [aria-selected="true"] {
+  border-color: var(--spot);
+  color: var(--ink);
+}
+.panel dl div {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  gap: 14px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 14.5px;
+}
+.panel dt {
+  color: var(--soft);
+}
+.panel dd {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.sql pre {
+  margin: 14px 0 12px;
+  padding: 16px;
+  border-radius: 10px;
+  background: var(--page);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.sql p {
+  margin-top: 12px;
+  color: var(--soft);
+  font-size: 13.5px;
+}
+.copy {
+  color: var(--spot-ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+.backdrop {
+  display: none;
+}
+
+/* Not enough room for a third column, so the panel lies over the page. */
+@media (max-width: 1180px) {
+  .panel {
+    position: fixed;
+    z-index: 12;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 400px;
+    box-shadow: var(--shadow);
+    animation: from-right 0.22s var(--ease);
+  }
+  .backdrop {
+    position: fixed;
+    z-index: 11;
+    display: block;
+    background: rgb(15 18 20 / 35%);
+    animation: fade 0.18s;
+    inset: 0;
+  }
+}
+@media (max-width: 800px) {
+  .panel {
+    top: auto;
+    left: 0;
+    width: auto;
+    max-height: 78dvh;
+    padding-bottom: max(20px, env(safe-area-inset-bottom));
+    border: 0;
+    border-radius: 18px 18px 0 0;
+    animation-name: from-below;
+    overscroll-behavior: contain;
+  }
+}
+@keyframes from-right {
+  from {
+    translate: 24px 0;
+    opacity: 0;
+  }
+}
+@keyframes from-below {
+  from {
+    translate: 0 40%;
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}

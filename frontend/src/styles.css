@@ -1,0 +1,162 @@
+/* Colours have a light and a dark value. The device picks one, unless the
+   visitor has chosen a theme, which sets data-theme on the page. */
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#f5f7f7, #171a1d);
+  --surface: light-dark(#ffffff, #202428);
+  --sunk: light-dark(#eceff0, #2a2f34);
+  --ink: light-dark(#1c2125, #eceff1);
+  --soft: light-dark(#5a656d, #a3adb5);
+  --line: light-dark(#dee3e5, #343a40);
+  --spot: light-dark(#b92b4a, #d9607a);
+  --spot-ink: light-dark(#a32340, #f29aae);
+  --spot-wash: light-dark(#f9e8ec, #3b252b);
+  --on-spot: light-dark(#ffffff, #1b0d11);
+  --rest: light-dark(#b9c1c6, #59636b);
+  --ok: light-dark(#1b6e4b, #7ccba5);
+  --ok-wash: light-dark(#e3f2eb, #1f352b);
+  --code-keyword: light-dark(#a32340, #f29aae);
+  --code-string: light-dark(#1b6e4b, #7ccba5);
+  --code-number: light-dark(#84510a, #e3b36b);
+  --shadow:
+    0 1px 2px rgb(20 25 30 / 5%),
+    0 10px 30px -12px light-dark(rgb(28 33 37 / 16%), rgb(0 0 0 / 60%));
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+[data-theme="light"] {
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+html,
+body,
+#root {
+  height: 100%;
+}
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font: 400 16px/1.55 "Hanken Grotesk Variable", system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+h1,
+h2,
+h3,
+p,
+dl,
+dd,
+pre {
+  margin: 0;
+}
+code,
+pre {
+  font-family: "JetBrains Mono", ui-monospace, monospace;
+  font-size: 13px;
+}
+button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: scale 0.14s var(--ease);
+}
+button:active {
+  scale: 0.98;
+}
+button:disabled {
+  cursor: default;
+  scale: none;
+}
+textarea,
+input {
+  color: inherit;
+  font: inherit;
+}
+:focus-visible {
+  border-radius: 6px;
+  outline: 2px solid var(--spot);
+  outline-offset: 2px;
+}
+
+/* Read out by screen readers, but not shown. */
+.unseen {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Rounded buttons with an outline: suggestions, alternatives, retry. */
+.pill {
+  padding: 7px 14px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: var(--surface);
+  font-size: 14.5px;
+  font-weight: 500;
+}
+.pill:disabled {
+  color: var(--soft);
+}
+@media (hover: hover) {
+  .pill:not(:disabled):hover {
+    border-color: var(--spot);
+    color: var(--spot-ink);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+/* The pages made of text: Try to break it, and How it works. */
+.page {
+  max-width: 1020px;
+  margin: 0 auto;
+  padding: 44px 32px;
+}
+.page > h1 {
+  font-size: 30px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+}
+.page > h1 + p {
+  max-width: 62ch;
+  margin: 10px 0 32px;
+  color: var(--soft);
+}
+.page > h2 {
+  margin-bottom: 4px;
+  font-size: 20px;
+  font-weight: 600;
+}
+@media (max-width: 800px) {
+  .page {
+    padding: 28px 18px;
+  }
+  .page > h1 {
+    font-size: 25px;
+  }
+}
+::selection {
+  background: var(--spot);
+  color: var(--on-spot);
+}

@@ -1,0 +1,67 @@
+.line {
+  position: relative;
+  margin: 8px 18px 14px;
+}
+.line svg {
+  display: block;
+  overflow: visible;
+  border-radius: 6px;
+  /* Let a finger scroll the page up and down, and read the chart sideways. */
+  touch-action: pan-y;
+}
+.line text {
+  fill: var(--soft);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.line .written {
+  fill: var(--ink);
+  font-weight: 600;
+}
+.grid {
+  stroke: var(--line);
+}
+.zero {
+  stroke: var(--rest);
+}
+.path {
+  fill: none;
+  stroke: var(--spot);
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2;
+}
+.dashed {
+  stroke-dasharray: 4 5;
+}
+.dot {
+  fill: var(--spot);
+  stroke: var(--surface);
+  stroke-width: 2;
+}
+.hollow {
+  fill: var(--surface);
+  stroke: var(--spot);
+  stroke-width: 2;
+}
+.cursor {
+  stroke: var(--soft);
+}
+.tip {
+  position: absolute;
+  top: 0;
+  padding: 6px 11px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--page);
+  font-size: 13px;
+  line-height: 1.4;
+  pointer-events: none;
+  white-space: nowrap;
+}
+.tip b {
+  display: block;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}

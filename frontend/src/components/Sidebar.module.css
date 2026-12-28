@@ -1,0 +1,107 @@
+.sidebar {
+  display: flex;
+  overflow: auto;
+  flex-direction: column;
+  gap: 20px;
+  padding: 16px 12px;
+  border-right: 1px solid var(--line);
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 2px 0 10px;
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.brand button {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  margin-left: auto;
+  border-radius: 8px;
+  color: var(--soft);
+  place-items: center;
+}
+.nav {
+  display: grid;
+  gap: 2px;
+}
+.nav a {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  color: inherit;
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.nav svg {
+  flex: none;
+  color: var(--soft);
+}
+.nav [aria-current] {
+  background: var(--sunk);
+  font-weight: 600;
+}
+.nav [aria-current] svg {
+  color: var(--spot);
+}
+.examples {
+  display: grid;
+  gap: 14px;
+}
+.examples h2 {
+  padding: 0 10px 3px;
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 500;
+}
+.examples button {
+  width: 100%;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 14.5px;
+  line-height: 1.4;
+}
+.examples button:disabled {
+  color: var(--soft);
+}
+@media (hover: hover) {
+  .brand button:hover,
+  .nav a:hover,
+  .examples button:not(:disabled):hover {
+    background: var(--sunk);
+  }
+}
+@media (max-width: 800px) {
+  /* The parts join the page's own grid: name on top, navigation below. */
+  .sidebar {
+    display: contents;
+  }
+  .brand {
+    padding: 8px 12px 8px 18px;
+    border-bottom: 1px solid var(--line);
+  }
+  .examples {
+    display: none;
+  }
+  .nav {
+    grid-row: 3;
+    grid-template-columns: repeat(4, auto);
+    padding: 6px 6px max(6px, env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .nav a {
+    flex-direction: column;
+    gap: 3px;
+    padding: 6px 2px;
+    font-size: 12px;
+    text-align: center;
+    white-space: nowrap;
+  }
+}

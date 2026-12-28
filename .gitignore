@@ -22,3 +22,7 @@ docs/how-it-works.md
 
 # web demo data (limits and question log)
 demo.db*
+
+# built page and its packages
+node_modules/
+frontend/dist/

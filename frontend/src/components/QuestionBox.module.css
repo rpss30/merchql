@@ -1,0 +1,103 @@
+.box {
+  display: grid;
+  gap: 8px;
+  padding: 16px 14px 12px 20px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  transition: border-color 0.15s;
+}
+.box:focus-within {
+  border-color: var(--spot);
+}
+.box textarea {
+  display: block;
+  width: 100%;
+  min-height: 27px;
+  max-height: 150px;
+  padding: 0;
+  border: 0;
+  background: none;
+  /* The box grows with the text. */
+  field-sizing: content;
+  font-size: 17px;
+  outline: 0;
+  resize: none;
+}
+.box textarea::placeholder {
+  color: var(--soft);
+  opacity: 1;
+}
+.box button {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  background: var(--spot);
+  color: var(--on-spot);
+  justify-self: end;
+  place-items: center;
+  transition: background-color 0.15s;
+}
+.box button:disabled {
+  background: var(--sunk);
+  color: var(--soft);
+}
+.followUp {
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  padding: 9px 9px 9px 19px;
+  border-radius: 28px;
+}
+.followUp textarea {
+  max-height: 100px;
+  font-size: 16px;
+}
+.caption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 16px;
+  margin-top: 9px;
+  padding: 0 6px;
+  color: var(--soft);
+  font-size: 13px;
+}
+.notice {
+  margin-bottom: 10px;
+  padding: 11px 16px;
+  border-radius: 12px;
+  background: var(--spot-wash);
+  color: var(--spot-ink);
+  font-size: 14.5px;
+}
+.closed {
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.closed strong,
+.closed label {
+  font-weight: 600;
+}
+.closed p {
+  margin-top: 4px;
+  color: var(--soft);
+  font-size: 14.5px;
+}
+.code {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+.code input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: var(--page);
+}

@@ -1,0 +1,15 @@
+.figure {
+  margin: 26px 0 10px -4px;
+  font-size: clamp(56px, 12vw, 104px);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  letter-spacing: -0.045em;
+  line-height: 1;
+  overflow-wrap: anywhere;
+}
+.figure span {
+  margin-left: 0.04em;
+  color: var(--spot);
+  font-size: 0.62em;
+  letter-spacing: 0;
+}

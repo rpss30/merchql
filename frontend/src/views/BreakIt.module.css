@@ -1,0 +1,77 @@
+.columns {
+  display: grid;
+  gap: 28px;
+  grid-template-columns: 320px minmax(0, 1fr);
+}
+.attacks {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+}
+.attacks button {
+  padding: 12px 14px;
+  border-radius: 10px;
+}
+.attacks b {
+  display: block;
+  font-weight: 600;
+}
+.attacks span {
+  color: var(--soft);
+  font-size: 14px;
+}
+.attacks [aria-current] {
+  background: var(--spot-wash);
+}
+.result {
+  overflow: hidden;
+  align-self: start;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+}
+.result pre {
+  padding: 20px;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.result > p {
+  padding: 16px 20px;
+  color: var(--soft);
+  font-size: 14.5px;
+}
+.result pre + p {
+  border-top: 1px solid var(--line);
+}
+.verdict {
+  display: grid;
+  gap: 12px;
+  padding: 16px 20px;
+  background: var(--ok-wash);
+  grid-template-columns: 22px minmax(0, 1fr);
+}
+.verdict svg {
+  width: 22px;
+  height: 22px;
+  color: var(--ok);
+}
+.verdict b {
+  color: var(--ok);
+  font-weight: 600;
+}
+.verdict code {
+  display: block;
+  margin-top: 4px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+@media (hover: hover) {
+  .attacks button:not(:disabled, [aria-current]):hover {
+    background: var(--sunk);
+  }
+}
+@media (max-width: 800px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

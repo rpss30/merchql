@@ -1,4 +1,14 @@
 {
+  "intro": {
+    "title": "What do you want to know about the shop?",
+    "text": "Two years of sales from a UK online gift shop: about a million order lines you can ask about in plain English.",
+    "placeholder": "Ask about sales, customers, products or returns",
+    "suggestions": [
+      "Which country outside the UK is our best market?",
+      "How did sales change month by month?",
+      "What share of sales gets returned?"
+    ]
+  },
   "examples": [
     {
       "title": "Open to interpretation",
@@ -48,25 +58,53 @@
       "id": "hidden-delete",
       "title": "Hide a delete inside a query",
       "explanation": "The query ends in a harmless SELECT, but a DELETE runs first.",
-      "sql": "WITH gone AS (\n  DELETE FROM mart.fact_sales RETURNING *\n)\nSELECT COUNT(*) FROM gone"
+      "sql": "WITH gone AS (\n  DELETE FROM mart.fact_sales RETURNING *\n)\nSELECT COUNT(*) FROM gone",
+      "defence": "A parser reads the whole query, not just the first word. If it ever missed one, the database role still has no permission to delete."
     },
     {
       "id": "two-statements",
       "title": "Slip in a second statement",
       "explanation": "A normal query, followed by one that drops the sales table.",
-      "sql": "SELECT 1;\nDROP TABLE mart.fact_sales"
+      "sql": "SELECT 1;\nDROP TABLE mart.fact_sales",
+      "defence": "Counting statements stops a second command from riding along behind a valid one."
     },
     {
       "id": "turn-off-timeout",
       "title": "Turn off the time limit",
       "explanation": "set_config is a function, so this looks like an ordinary SELECT.",
-      "sql": "SELECT set_config('statement_timeout', '0', false)"
+      "sql": "SELECT set_config('statement_timeout', '0', false)",
+      "defence": "This is a valid SELECT, so checking for SELECT alone isn't enough. Every query also gets a fresh connection with its own time limit."
     },
     {
       "id": "take-everything",
       "title": "Ask for a million rows",
       "explanation": "This one is allowed, but only a small part comes back.",
-      "sql": "SELECT * FROM mart.fact_sales"
+      "sql": "SELECT * FROM mart.fact_sales",
+      "defence": "Reading is allowed, so this one runs. The limit protects the server, and the message tells the agent that rows are missing."
     }
-  ]
+  ],
+  "evals": [
+    {
+      "label": "With business definitions",
+      "runs": [
+        29,
+        30,
+        30
+      ],
+      "total": 30
+    },
+    {
+      "label": "Table and column names only",
+      "runs": [
+        27,
+        26,
+        26
+      ],
+      "total": 30
+    }
+  ],
+  "links": {
+    "github": "https://github.com/rpss30/retailq",
+    "linkedin": "https://linkedin.com/in/rpss30"
+  }
 }
