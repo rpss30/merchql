@@ -8,6 +8,7 @@ The host starts this file and talks to it over stdin and stdout, so nothing
 here may print to stdout. Logs go to stderr.
 """
 
+import json
 import logging
 import os
 from pathlib import Path
@@ -30,6 +31,7 @@ ROLE = os.environ.get("RETAILQ_ROLE", "retailq_reader")
 CONTEXT_FILE = os.environ.get("RETAILQ_CONTEXT")
 
 MAX_ROWS = 200
+MAX_RESULT_CHARACTERS = 30_000
 TIMEOUT_SECONDS = 10
 UNAVAILABLE = "The warehouse is unavailable. Do not retry; tell the user."
 
@@ -89,6 +91,25 @@ def table_notes(name):
     return None
 
 
+def fit_to_size(rows):
+    """Return the leading rows that fit in MAX_RESULT_CHARACTERS.
+
+    The row limit alone isn't enough, because one text value can be huge.
+    """
+    size = 0
+    for count, row in enumerate(rows):
+        # default=str covers dates, which json can't write by itself.
+        size += len(json.dumps(row, default=str))
+        if size > MAX_RESULT_CHARACTERS:
+            if count == 0:
+                raise ToolError(
+                    "A single row is too large to return. Select fewer columns, "
+                    "or shorten long text."
+                )
+            return rows[:count]
+    return rows
+
+
 @mcp.tool()
 def list_tables() -> list[str]:
     """List all available tables in the warehouse.
@@ -145,8 +166,9 @@ def describe_table(name: str) -> dict[str, Any]:
 def run_query(sql: str) -> dict[str, Any]:
     """Run a single read-only PostgreSQL SELECT query against the warehouse.
 
-    Returns at most 200 rows. Aggregate or filter in SQL when the data is large.
-    If truncated is true, more rows exist than were returned.
+    Returns at most 200 rows, or fewer if they are very wide. Aggregate or
+    filter in SQL when the data is large. If truncated is true, more rows exist
+    than were returned.
     """
     check_sql(sql)
 
@@ -180,16 +202,17 @@ def run_query(sql: str) -> dict[str, Any]:
             "describe_table to check table and column names."
         ) from None
 
-    truncated = len(rows) > MAX_ROWS
+    returned = fit_to_size(rows[:MAX_ROWS])
+    truncated = len(rows) > len(returned)
     result = {
         "columns": columns,
-        "rows": rows[:MAX_ROWS],
-        "returned_row_count": min(len(rows), MAX_ROWS),
+        "rows": returned,
+        "returned_row_count": len(returned),
         "truncated": truncated,
     }
     if truncated:
         result["message"] = (
-            f"Additional rows exist. Results were capped at {MAX_ROWS} rows. "
+            f"Additional rows exist. Results were capped at {len(returned)} rows. "
             "Aggregate the results or apply more specific filters."
         )
     return result

@@ -112,6 +112,18 @@ def test_row_limit(available, truncated):
     assert ("message" in result) is truncated
 
 
+def test_wide_rows_are_cut_off_by_size():
+    result = run_query("SELECT repeat('x', 1000) FROM generate_series(1, 100)")
+    assert 0 < result["returned_row_count"] < 100
+    assert result["truncated"] is True
+    assert f"capped at {result['returned_row_count']} rows" in result["message"]
+
+
+def test_one_huge_value_is_refused():
+    with pytest.raises(ToolError, match="too large"):
+        run_query("SELECT repeat('x', 5000000)")
+
+
 # --- Errors the model can act on ---
 
 

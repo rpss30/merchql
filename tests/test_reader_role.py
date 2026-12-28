@@ -26,6 +26,12 @@ FORBIDDEN = [
     "DELETE FROM mart.dim_country WHERE false",
     "CREATE TABLE mart.test_table (id integer)",
     "SELECT 1 FROM staging.transactions LIMIT 1",
+    # No session has process ID 0, so these would stop nothing if allowed.
+    "SELECT pg_cancel_backend(0)",
+    "SELECT pg_terminate_backend(0)",
+    "SELECT query FROM pg_stat_activity",
+    "SELECT query FROM pg_stat_get_activity(NULL)",
+    "SELECT pg_stat_get_backend_activity(1)",
 ]
 
 
