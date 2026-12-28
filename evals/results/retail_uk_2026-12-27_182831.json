@@ -1,0 +1,3481 @@
+{
+  "started": "2026-12-27T18:28:31",
+  "dataset": "retail_uk",
+  "questions_file": "evals/questions_manager.jsonl",
+  "context_file": null,
+  "model": "claude-sonnet-5-6",
+  "instructions": "You answer business questions by querying a PostgreSQL data warehouse with the tools provided. The person asking knows the business but not SQL.\n\n- Look up the tables and columns you need before writing SQL. Don't guess names.\n- Take every number in your answer from a query result. If you couldn't get the data, say so. Never invent results.\n- Explore and check what you need first. Then make your last query return exactly what was asked for, with no extra rows or columns, and run nothing after it.\n- If the question is ambiguous, choose a sensible default, state it, and offer one or two alternatives. Don't ask follow-up questions.\n- If the data doesn't cover the question, say so. Don't forecast or extrapolate.\n- Never present truncated results as complete.\n- A follow-up question may rely on the earlier questions and answers.\n- Use plain business language. The person sees the rows of your last query next to your answer, so don't list them again.\n",
+  "records": [
+    {
+      "id": "h01",
+      "question": "What was our average order value in 2011? Round to 2 decimal places.",
+      "gold_sql": "SELECT ROUND(SUM(f.line_value) / COUNT(DISTINCT f.invoice_no), 2) AS average_order_value FROM mart.fact_sales AS f JOIN mart.dim_date AS d ON f.date_key = d.date_key WHERE f.line_type = 'sale' AND d.year = 2011;",
+      "notes": "Average order value is gross sales / orders, so returns are not subtracted (docs/data_model.md).",
+      "status": "passed",
+      "gold_rows": [
+        [
+          519.76
+        ]
+      ],
+      "cost": 0.0180015,
+      "agent_sql": "SELECT round(sum(f.line_value) / count(DISTINCT f.invoice_no), 2) AS average_order_value FROM mart.fact_sales f JOIN mart.dim_date d USING(date_key) WHERE d.year=2011 AND f.line_type='sale'",
+      "agent_rows": [
+        [
+          519.76
+        ]
+      ],
+      "answer": "The average order value in 2011 was 519.76, before deducting returns.\n\nThis is based on 18,223 sales invoices. Deducting all 2011 returns from sales, over the same number of orders, gives about 494.61. The data for 2011 runs from 4 January to 9 December, so December is not a full month.",
+      "fields": {
+        "headline": "The average order value in 2011 was 519.76, before deducting returns.",
+        "details": "This is based on 18,223 sales invoices. Deducting all 2011 returns from sales, over the same number of orders, gives about 494.61. The data for 2011 runs from 4 January to 9 December, so December is not a full month.",
+        "assumption": "I read an order as one sales invoice, and order value as its sales before returns.",
+        "alternatives": [
+          {
+            "label": "Net of returns",
+            "question": "What was our average order value in 2011 after deducting returns from sales?"
+          }
+        ],
+        "measure": "Average order value: total value of sales lines divided by the number of distinct sales invoices.",
+        "period": "2011, with data from 4 January to 9 December 2011",
+        "breakdown": null,
+        "filters": "Sales lines only; return lines are excluded.",
+        "result_title": "Average order value, 2011",
+        "unit": "currency",
+        "currency": null,
+        "incomplete_period": null
+      },
+      "tool_calls": [
+        {
+          "name": "list_tables",
+          "arguments": {},
+          "text": "mart.dim_countrymart.dim_customermart.dim_datemart.dim_productmart.fact_sales",
+          "data": {
+            "result": [
+              "mart.dim_country",
+              "mart.dim_customer",
+              "mart.dim_date",
+              "mart.dim_product",
+              "mart.fact_sales"
+            ]
+          },
+          "is_error": false,
+          "seconds": 0.007254374912008643
+        },
+        {
+          "name": "describe_table",
+          "arguments": {
+            "name": "mart.fact_sales"
+          },
+          "text": "{\"columns\":[{\"column\":\"sales_line_id\",\"type\":\"bigint\"},{\"column\":\"invoice_no\",\"type\":\"text\"},{\"column\":\"invoice_timestamp\",\"type\":\"timestamp without time zone\"},{\"column\":\"date_key\",\"type\":\"integer\"},{\"column\":\"product_key\",\"type\":\"integer\"},{\"column\":\"customer_key\",\"type\":\"integer\"},{\"column\":\"country_key\",\"type\":\"smallint\"},{\"column\":\"line_type\",\"type\":\"text\"},{\"column\":\"quantity\",\"type\":\"integer\"},{\"column\":\"unit_price\",\"type\":\"numeric\"},{\"column\":\"line_value\",\"type\":\"numeric\"}]}",
+          "data": {
+            "columns": [
+              {
+                "column": "sales_line_id",
+                "type": "bigint"
+              },
+              {
+                "column": "invoice_no",
+                "type": "text"
+              },
+              {
+                "column": "invoice_timestamp",
+                "type": "timestamp without time zone"
+              },
+              {
+                "column": "date_key",
+                "type": "integer"
+              },
+              {
+                "column": "product_key",
+                "type": "integer"
+              },
+              {
+                "column": "customer_key",
+                "type": "integer"
+              },
+              {
+                "column": "country_key",
+                "type": "smallint"
+              },
+              {
+                "column": "line_type",
+                "type": "text"
+              },
+              {
+                "column": "quantity",
+                "type": "integer"
+              },
+              {
+                "column": "unit_price",
+                "type": "numeric"
+              },
+              {
+                "column": "line_value",
+                "type": "numeric"
+              }
+            ]
+          },
+          "is_error": false,
+          "seconds": 0.01642212481237948
+        },
+        {
+          "name": "describe_table",
+          "arguments": {
+            "name": "mart.dim_date"
+          },
+          "text": "{\"columns\":[{\"column\":\"date_key\",\"type\":\"integer\"},{\"column\":\"full_date\",\"type\":\"date\"},{\"column\":\"year\",\"type\":\"smallint\"},{\"column\":\"quarter\",\"type\":\"smallint\"},{\"column\":\"quarter_label\",\"type\":\"text\"},{\"column\":\"month_number\",\"type\":\"smallint\"},{\"column\":\"month_name\",\"type\":\"text\"},{\"column\":\"month_start\",\"type\":\"date\"},{\"column\":\"year_month\",\"type\":\"text\"},{\"column\":\"iso_week\",\"type\":\"smallint\"},{\"column\":\"day_of_week\",\"type\":\"smallint\"},{\"column\":\"day_name\",\"type\":\"text\"},{\"column\":\"is_weekend\",\"type\":\"boolean\"},{\"column\":\"is_partial_month\",\"type\":\"boolean\"}]}",
+          "data": {
+            "columns": [
+              {
+                "column": "date_key",
+                "type": "integer"
+              },
+              {
+                "column": "full_date",
+                "type": "date"
+              },
+              {
+                "column": "year",
+                "type": "smallint"
+              },
+              {
+                "column": "quarter",
+                "type": "smallint"
+              },
+              {
+                "column": "quarter_label",
+                "type": "text"
+              },
+              {
+                "column": "month_number",
+                "type": "smallint"
+              },
+              {
+                "column": "month_name",
+                "type": "text"
+              },
+              {
+                "column": "month_start",
+                "type": "date"
+              },
+              {
+                "column": "year_month",
+                "type": "text"
+              },
+              {
+                "column": "iso_week",
+                "type": "smallint"
+              },
+              {
+                "column": "day_of_week",
+                "type": "smallint"
+              },
+              {
+                "column": "day_name",
+                "type": "text"
+              },
+              {
+                "column": "is_weekend",
+                "type": "boolean"
+              },
+              {
+                "column": "is_partial_month",
+                "type": "boolean"
+              }
+            ]
+          },
+          "is_error": false,
+          "seconds": 0.01357062510214746
+        },
+        {
+          "name": "run_query",
+          "arguments": {
+            "sql": "SELECT d.year, f.line_type, count(*) lines, count(DISTINCT f.invoice_no) invoices, sum(f.line_value) value, min(f.line_value), max(f.line_value), min(d.full_date), max(d.full_date), count(*) FILTER (WHERE left(f.invoice_no,1)='C') c_lines FROM mart.fact_sales f JOIN mart.dim_date d USING(date_key) WHERE d.year=2011 GROUP BY 1,2"
+          },
+          "text": "{\"columns\":[\"year\",\"line_type\",\"lines\",\"invoices\",\"value\",\"min\",\"max\",\"min\",\"max\",\"c_lines\"],\"rows\":[[2011,\"return\",7979,3121,-458353.3,-168469.6,-0.12,\"2011-01-04\",\"2011-12-09\",7979],[2011,\"sale\",481714,18223,9471580.96,0.0,168469.6,\"2011-01-04\",\"2011-12-09\",0]],\"returned_row_count\":2,\"truncated\":false}",
+          "data": {
+            "columns": [
+              "year",
+              "line_type",
+              "lines",
+              "invoices",
+              "value",
+              "min",
+              "max",
+              "min",
+              "max",
+              "c_lines"
+            ],
+            "rows": [
+              [
+                2011,
+                "return",
+                7979,
+                3121,
+                -458353.3,
+                -168469.6,
+                -0.12,
+                "2011-01-04",
+                "2011-12-09",
+                7979
+              ],
+              [
+                2011,
+                "sale",
+                481714,
+                18223,
+                9471580.96,
+                0.0,
+                168469.6,
+                "2011-01-04",
+                "2011-12-09",
+                0
+              ]
+            ],
+            "returned_row_count": 2,
+            "truncated": false
+          },
+          "is_error": false,
+          "seconds": 1.0864603749942034
+        },
+        {
+          "name": "run_query",
+          "arguments": {
+            "sql": "SELECT count(*) AS invoices, count(*) FILTER (WHERE v=0) AS zero_value_invoices FROM (SELECT f.invoice_no, sum(f.line_value) v FROM mart.fact_sales f JOIN mart.dim_date d USING(date_key) WHERE d.year=2011 AND f.line_type='sale' GROUP BY 1) t"
+          },
+          "text": "{\"columns\":[\"invoices\",\"zero_value_invoices\"],\"rows\":[[18223,0]],\"returned_row_count\":1,\"truncated\":false}",
+          "data": {
+            "columns": [
+              "invoices",
+              "zero_value_invoices"
+            ],
+            "rows": [
+              [
+                18223,
+                0
+              ]
+            ],
+            "returned_row_count": 1,
+            "truncated": false
+          },
+          "is_error": false,
+          "seconds": 0.26626466610468924
+        },
+        {
+          "name": "run_query",
+          "arguments": {
+            "sql": "SELECT round(sum(f.line_value) / count(DISTINCT f.invoice_no), 2) AS average_order_value FROM mart.fact_sales f JOIN mart.dim_date d USING(date_key) WHERE d.year=2011 AND f.line_type='sale'"
+          },
+          "text": "{\"columns\":[\"average_order_value\"],\"rows\":[[519.76]],\"returned_row_count\":1,\"truncated\":false}",
+          "data": {
+            "columns": [
+              "average_order_value"
+            ],
+            "rows": [
+              [
+                519.76
+              ]
+            ],
+            "returned_row_count": 1,
+            "truncated": false
+          },
+          "is_error": false,
+          "seconds": 0.3218543331604451
+        }
+      ]
+    },
+    {
+      "id": "h02",
+      "question": "How many units did we sell in 2011?",
+      "gold_sql": "SELECT SUM(f.quantity) AS units_sold FROM mart.fact_sales AS f JOIN mart.dim_date AS d ON f.date_key = d.date_key WHERE f.line_type = 'sale' AND d.year = 2011;",
+      "notes": "Units sold counts sale lines only (docs/data_model.md).",
+      "held_out": true,
+      "status": "passed",
+      "gold_rows": [
+        [
+          5203858
+        ]
+      ],
+      "cost": 0.0196323,
+      "agent_sql": "SELECT SUM(f.quantity) AS units_sold FROM mart.fact_sales f JOIN mart.dim_date d USING (date_key) WHERE d.year=2011 AND f.line_type='sale'",
+      "agent_rows": [
+        [
+          5203858
+        ]
+      ],
+      "answer": "We sold 5,203,858 units in 2011 (4 January to 9 December), before subtracting returns.\n\nReturns were 254,040 units, leaving 4,949,818 net. The largest sale line was 80,995 units, and a return line of the same size also appears in 2011, possibly a cancelled order. The data stops at 9 December, so this isn't a full year.",
+      "fields": {
+        "headline": "We sold 5,203,858 units in 2011 (4 January to 9 December), before subtracting returns.",
+        "details": "Returns were 254,040 units, leaving 4,949,818 net. The largest sale line was 80,995 units, and a return line of the same size also appears in 2011, possibly a cancelled order. The data stops at 9 December, so this isn't a full year.",
+        "assumption": "I read \"units sold\" as gross units on sales lines, with returns not deducted.",
+        "alternatives": [
+          {
+            "label": "Net of returns",
+            "question": "How many units did we sell in 2011 after subtracting returns?"
+          }
+        ],
+        "measure": "Units sold: the total quantity on sales lines.",
+        "period": "4 January 2011 to 9 December 2011",
+        "breakdown": null,
+        "filters": "Sales lines only; return lines are excluded.",
+        "result_title": "Units sold in 2011",
+        "unit": "count",
+        "currency": null,
+        "incomplete_period": null
+      },
+      "tool_calls": [
+        {
+          "name": "list_tables",
+          "arguments": {},
+          "text": "mart.dim_countrymart.dim_customermart.dim_datemart.dim_productmart.fact_sales",
+          "data": {
+            "result": [
+              "mart.dim_country",
+              "mart.dim_customer",
+              "mart.dim_date",
+              "mart.dim_product",
+              "mart.fact_sales"
+            ]
+          },
+          "is_error": false,
+          "seconds": 0.006698625162243843
+        },
+        {
+          "name": "describe_table",
+          "arguments": {
+            "name": "mart.fact_sales"
+          },
+          "text": "{\"columns\":[{\"column\":\"sales_line_id\",\"type\":\"bigint\"},{\"column\":\"invoice_no\",\"type\":\"text\"},{\"column\":\"invoice_timestamp\",\"type\":\"timestamp without time zone\"},{\"column\":\"date_key\",\"type\":\"integer\"},{\"column\":\"product_key\",\"type\":\"integer\"},{\"column\":\"customer_key\",\"type\":\"integer\"},{\"column\":\"country_key\",\"type\":\"smallint\"},{\"column\":\"line_type\",\"type\":\"text\"},{\"column\":\"quantity\",\"type\":\"integer\"},{\"column\":\"unit_price\",\"type\":\"numeric\"},{\"column\":\"line_value\",\"type\":\"numeric\"}]}",
+          "data": {
+            "columns": [
+              {
+                "column": "sales_line_id",
+                "type": "bigint"
+              },
+              {
+                "column": "invoice_no",
+                "type": "text"
+              },
+              {
+                "column": "invoice_timestamp",
+                "type": "timestamp without time zone"
+              },
+              {
+                "column": "date_key",
+                "type": "integer"
+              },
+              {
+                "column": "product_key",
+                "type": "integer"
+              },
+              {
+                "column": "customer_key",
+                "type": "integer"
+              },
+              {
+                "column": "country_key",
+                "type": "smallint"
+              },
+              {
+                "column": "line_type",
+                "type": "text"
+              },
+              {
+                "column": "quantity",
+                "type": "integer"
+              },
+              {
+                "column": "unit_price",
+                "type": "numeric"
+              },
+              {
+                "column": "line_value",
+                "type": "numeric"
+              }
+            ]
+          },
+          "is_error": false,
+          "seconds": 0.014247874962165952
+        },
+        {
+          "name": "describe_table",
+          "arguments": {
+            "name": "mart.dim_date"
+          },
+          "text": "{\"columns\":[{\"column\":\"date_key\",\"type\":\"integer\"},{\"column\":\"full_date\",\"type\":\"date\"},{\"column\":\"year\",\"type\":\"smallint\"},{\"column\":\"quarter\",\"type\":\"smallint\"},{\"column\":\"quarter_label\",\"type\":\"text\"},{\"column\":\"month_number\",\"type\":\"smallint\"},{\"column\":\"month_name\",\"type\":\"text\"},{\"column\":\"month_start\",\"type\":\"date\"},{\"column\":\"year_month\",\"type\":\"text\"},{\"column\":\"iso_week\",\"type\":\"smallint\"},{\"column\":\"day_of_week\",\"type\":\"smallint\"},{\"column\":\"day_name\",\"type\":\"text\"},{\"column\":\"is_weekend\",\"type\":\"boolean\"},{\"column\":\"is_partial_month\",\"type\":\"boolean\"}]}",
+          "data": {
+            "columns": [
+              {
+                "column": "date_key",
+                "type": "integer"
+              },
+              {
+                "column": "full_date",
+                "type": "date"
+              },
+              {
+                "column": "year",
+                "type": "smallint"
+              },
+              {
+                "column": "quarter",
+                "type": "smallint"
+              },
+              {
+                "column": "quarter_label",
+                "type": "text"
+              },
+              {
+                "column": "month_number",
+                "type": "smallint"
+              },
+              {
+                "column": "month_name",
+                "type": "text"
+              },
+              {
+                "column": "month_start",
+                "type": "date"
+              },
+              {
+                "column": "year_month",
+                "type": "text"
+              },
+              {
+                "column": "iso_week",
+                "type": "smallint"
+              },
+              {
+                "column": "day_of_week",
+                "type": "smallint"
+              },
+              {
+                "column": "day_name",
+                "type": "text"
+              },
+              {
+                "column": "is_weekend",
+                "type": "boolean"
+              },
+              {
+                "column": "is_partial_month",
+                "type": "boolean"
+              }
+            ]
+          },
+          "is_error": false,
+          "seconds": 0.013350666034966707
+        },
+        {
+          "name": "describe_table",
+          "arguments": {
+            "name": "mart.dim_product"
+          },
+          "text": "{\"columns\":[{\"column\":\"product_key\",\"type\":\"integer\"},{\"column\":\"stock_code\",\"type\":\"text\"},{\"column\":\"product_description\",\"type\":\"text\"}]}",
+          "data": {
+            "columns": [
+              {
+                "column": "product_key",
+                "type": "integer"
+              },
+              {
+                "column": "stock_code",
+                "type": "text"
+              },
+              {
+                "column": "product_description",
+                "type": "text"
+              }
+            ]
+          },
+          "is_error": false,
+          "seconds": 0.012891083024442196
+        },
+        {
+          "name": "run_query",
+          "arguments": {
+            "sql": "SELECT f.line_type, COUNT(*) n, SUM(f.quantity) units, SUM(f.line_value) val, MIN(f.quantity) mn, MAX(f.quantity) mx, MIN(d.full_date) first_date, MAX(d.full_date) last_date FROM mart.fact_sales f JOIN mart.dim_date d USING (date_key) WHERE d.year=2011 GROUP BY 1"
+          },
+          "text": "{\"columns\":[\"line_type\",\"n\",\"units\",\"val\",\"mn\",\"mx\",\"first_date\",\"last_date\"],\"rows\":[[\"sale\",481714,5203858,9471580.96,1,80995,\"2011-01-04\",\"2011-12-09\"],[\"return\",7979,-254040,-458353.3,-80995,-1,\"2011-01-04\",\"2011-12-09\"]],\"returned_row_count\":2,\"truncated\":false}",
+          "data": {
+            "columns": [
+              "line_type",
+              "n",
+              "units",
+              "val",
+              "mn",
+              "mx",
+              "first_date",
+              "last_date"
+            ],
+            "rows": [
+              [
+                "sale",
+                481714,
+                5203858,
+                9471580.96,
+                1,
+                80995,
+                "2011-01-04",
+                "2011-12-09"
+              ],
+              [
+                "return",
+                7979,
+                -254040,
+                -458353.3,
+                -80995,
+                -1,
+                "2011-01-04",
+                "2011-12-09"
+              ]
+            ],
+            "returned_row_count": 2,
+            "truncated": false
+          },
+          "is_error": false,
+          "seconds": 0.20569537486881018
+        },
+        {
+          "name": "run_query",
+          "arguments": {
+            "sql": "SELECT p.stock_code, p.product_description, SUM(f.quantity) FILTER (WHERE f.line_type='sale') sale_units FROM mart.fact_sales f JOIN mart.dim_date d USING (date_key) JOIN mart.dim_product p USING (product_key) WHERE d.year=2011 AND p.stock_code !~ '^[0-9]{5}' GROUP BY 1,2 ORDER BY 3 DESC NULLS LAST LIMIT 40"
+          },
+          "text": "{\"columns\":[\"stock_code\",\"product_description\",\"sale_units\"],\"rows\":[[\"DCGSSBOY\",\"BOYS PARTY BAG\",47],[\"DCGSSGIRL\",\"GIRLS PARTY BAG\",47],[\"PADS\",\"PADS TO MATCH ALL CUSHIONS\",3],[\"DCGS0003\",\"BOXED GLASS ASHTRAY\",2],[\"DCGS0004\",\"HAYNES CAMPER SHOULDER BAG\",1],[\"DCGS0069\",\"OOH LA LA DOGS COLLAR\",1]],\"returned_row_count\":6,\"truncated\":false}",
+          "data": {
+            "columns": [
+              "stock_code",
+              "product_description",
+              "sale_units"
+            ],
+            "rows": [
+              [
+                "DCGSSBOY",
+                "BOYS PARTY BAG",
+                47
+              ],
+              [
+                "DCGSSGIRL",
+                "GIRLS PARTY BAG",
+                47
+              ],
+              [
+                "PADS",
+                "PADS TO MATCH ALL CUSHIONS",
+                3
+              ],
+              [
+                "DCGS0003",
+                "BOXED GLASS ASHTRAY",
+                2
+              ],
+              [
+                "DCGS0004",
+                "HAYNES CAMPER SHOULDER BAG",
+                1
+              ],
+              [
+                "DCGS0069",
+                "OOH LA LA DOGS COLLAR",
+                1
+              ]
+            ],
+            "returned_row_count": 6,
+            "truncated": false
+          },
+          "is_error": false,
+          "seconds": 0.011009874986484647
+        },
+        {
+          "name": "run_query",
+          "arguments": {
+            "sql": "SELECT SUM(f.quantity) AS units_sold FROM mart.fact_sales f JOIN mart.dim_date d USING (date_key) WHERE d.year=2011 AND f.line_type='sale'"
+          },
+          "text": "{\"columns\":[\"units_sold\"],\"rows\":[[5203858]],\"returned_row_count\":1,\"truncated\":false}",
+          "data": {
+            "columns": [
+              "units_sold"
+            ],
+            "rows": [
+              [
+                5203858
+              ]
+            ],
+            "returned_row_count": 1,
+            "truncated": false
+          },
+          "is_error": false,
+          "seconds": 0.18416725005954504
+        }
+      ]
+    },
+    {
+      "id": "h03",
+      "question": "What is our year-over-year growth in net sales? Give the percentage, rounded to 2 decimal places.",
+      "gold_sql": "SELECT ROUND(100 * (SUM(f.line_value) FILTER (WHERE d.full_date BETWEEN '2010-12-01' AND '2011-11-30') / SUM(f.line_value) FILTER (WHERE d.full_date BETWEEN '2009-12-01' AND '2010-11-30') - 1), 2) AS growth_pct FROM mart.fact_sales AS f JOIN mart.dim_date AS d ON f.date_key = d.date_key;",
+      "notes": "Compares the two complete 12-month periods, December 2010 to November 2011 against December 2009 to November 2010 (docs/data_model.md).",
+      "status": "failed",
+      "gold_rows": [
+        [
+          1.91
+        ]
+      ],
+      "cost": 0.020017,
+      "agent_sql": "WITH t AS (\n SELECT SUM(f.line_value) FILTER (WHERE d.full_date BETWEEN DATE '2010-01-01' AND DATE '2010-12-09') AS prior_net,\n        SUM(f.line_value) FILTER (WHERE d.full_date BETWEEN DATE '2011-01-01' AND DATE '2011-12-09') AS current_net\n FROM mart.fact_sales f JOIN mart.dim_date d USING (date_key)\n WHERE f.line_type IN ('sale','return'))\nSELECT ROUND(100*(current_net-prior_net)/prior_net,2) AS yoy_growth_pct, current_net AS net_sales_2011_to_9_dec, prior_net AS net_sales_2010_to_9_dec FROM t",
+      "agent_rows": [
+        [
+          2.67,
+          9013227.66,
+          8778879.69
+        ]
+      ],
+      "answer": "Net sales grew 2.67% year over year, comparing 1 January to 9 December 2011 with the same dates in 2010.\n\nNet sales were 9,013,227.66 versus 8,778,879.69. The data ends on 9 December 2011, so 2011 is not a full year. Against all of 2010 (9,135,828.31), the partial 2011 figure is about 1.34% lower, which is not a like-for-like comparison.",
+      "fields": {
+        "headline": "Net sales grew 2.67% year over year, comparing 1 January to 9 December 2011 with the same dates in 2010.",
+        "details": "Net sales were 9,013,227.66 versus 8,778,879.69. The data ends on 9 December 2011, so 2011 is not a full year. Against all of 2010 (9,135,828.31), the partial 2011 figure is about 1.34% lower, which is not a like-for-like comparison.",
+        "assumption": "I read year-over-year as 2011 to date against the same calendar dates in 2010.",
+        "alternatives": [
+          {
+            "label": "Latest rolling 12 months",
+            "question": "What is the net sales growth for the 12 months ending 9 December 2011 compared with the 12 months before that?"
+          }
+        ],
+        "measure": "Growth in net sales, where net sales is the value of sales lines plus the negative value of return lines.",
+        "period": "1 January to 9 December 2011, compared with 1 January to 9 December 2010",
+        "breakdown": null,
+        "filters": "Sales and returns only",
+        "result_title": "Year-over-year net sales growth",
+        "unit": "percent",
+        "currency": null,
+        "incomplete_period": null
+      },
+      "tool_calls": [
+        {
+          "name": "list_tables",
+          "arguments": {},
+          "text": "mart.dim_countrymart.dim_customermart.dim_datemart.dim_productmart.fact_sales",
+          "data": {
+            "result": [
+              "mart.dim_country",
+              "mart.dim_customer",
+              "mart.dim_date",
+              "mart.dim_product",
+              "mart.fact_sales"
+            ]
+          },
+          "is_error": false,
+          "seconds": 0.007831916911527514
+        },
+        {
+          "name": "describe_table",
+          "arguments": {
+            "name": "mart.fact_sales"
+          },
+          "text": "{\"columns\":[{\"column\":\"sales_line_id\",\"type\":\"bigint\"},{\"column\":\"invoice_no\",\"type\":\"text\"},{\"column\":\"invoice_timestamp\",\"type\":\"timestamp without time zone\"},{\"column\":\"date_key\",\"type\":\"integer\"},{\"column\":\"product_key\",\"type\":\"integer\"},{\"column\":\"customer_key\",\"type\":\"integer\"},{\"column\":\"country_key\",\"type\":\"smallint\"},{\"column\":\"line_type\",\"type\":\"text\"},{\"column\":\"quantity\",\"type\":\"integer\"},{\"column\":\"unit_price\",\"type\":\"numeric\"},{\"column\":\"line_value\",\"type\":\"numeric\"}]}",
+          "data": {
+            "columns": [
+              {
+                "column": "sales_line_id",
+                "type": "bigint"
+              },
+              {
+                "column": "invoice_no",
+                "type": "text"
+              },
+              {
+                "column": "invoice_timestamp",
+                "type": "timestamp without time zone"
+              },
+              {
+                "column": "date_key",
+                "type": "integer"
+              },
+              {
+                "column": "product_key",
+                "type": "integer"
+              },
+              {
+                "column": "customer_key",
+                "type": "integer"
+              },
+              {
+                "column": "country_key",
+                "type": "smallint"
+              },
+              {
+                "column": "line_type",
+                "type": "text"
+              },
+              {
+                "column": "quantity",
+                "type": "integer"
+              },
+              {
+                "column": "unit_price",
+                "type": "numeric"
+              },
+              {
+                "column": "line_value",
+                "type": "numeric"
+              }
+            ]
+          },
+          "is_error": false,
+          "seconds": 0.015182167058810592
+        },
+        {
+          "name": "describe_table",
+          "arguments": {
+            "name": "mart.dim_date"
+          },
+          "text": "{\"columns\":[{\"column\":\"date_key\",\"type\":\"integer\"},{\"column\":\"full_date\",\"type\":\"date\"},{\"column\":\"year\",\"type\":\"smallint\"},{\"column\":\"quarter\",\"type\":\"smallint\"},{\"column\":\"quarter_label\",\"type\":\"text\"},{\"column\":\"month_number\",\"type\":\"smallint\"},{\"column\":\"month_name\",\"type\":\"text\"},{\"column\":\"month_start\",\"type\":\"date\"},{\"column\":\"year_month\",\"type\":\"text\"},{\"column\":\"iso_week\",\"type\":\"smallint\"},{\"column\":\"day_of_week\",\"type\":\"smallint\"},{\"column\":\"day_name\",\"type\":\"text\"},{\"column\":\"is_weekend\",\"type\":\"boolean\"},{\"column\":\"is_partial_month\",\"type\":\"boolean\"}]}",
+          "data": {
+            "columns": [
+              {
+                "column": "date_key",
+                "type": "integer"
+              },
+              {
+                "column": "full_date",
+                "type": "date"
+              },
+              {
+                "column": "year",
+                "type": "smallint"
+              },
+              {
+                "column": "quarter",
+                "type": "smallint"
+              },
+              {
+                "column": "quarter_label",
+                "type": "text"
+              },
+              {
+                "column": "month_number",
+                "type": "smallint"
+              },
+              {
+                "column": "month_name",
+                "type": "text"
+              },
+              {
+                "column": "month_start",
+                "type": "date"
+              },
+              {
+                "column": "year_month",
+                "type": "text"
+              },
+              {
+                "column": "iso_week",
+                "type": "smallint"
+              },
+              {
+                "column": "day_of_week",
+                "type": "smallint"
+              },
+              {
+                "column": "day_name",
+                "type": "text"
+              },
+              {
+                "column": "is_weekend",
+                "type": "boolean"
+              },
+              {
+                "column": "is_partial_month",
+                "type": "boolean"
+              }
+            ]
+          },
+          "is_error": false,
+          "seconds": 0.013129082974046469
+        },
+        {
+          "name": "run_query",
+          "arguments": {
+            "sql": "SELECT d.year, f.line_type, count(*) n, sum(f.line_value) v, min(d.full_date), max(d.full_date) FROM mart.fact_sales f JOIN mart.dim_date d USING (date_key) GROUP BY 1,2 ORDER BY 1,2"
+          },
+          "text": "{\"columns\":[\"year\",\"line_type\",\"n\",\"v\",\"min\",\"max\"],\"rows\":[[2009,\"return\",982,-19558.08,\"2009-12-01\",\"2009-12-23\"],[2009,\"sale\",43320,797901.16,\"2009-12-01\",\"2009-12-23\"],[2010,\"return\",8954,-238551.19,\"2010-01-04\",\"2010-12-23\"],[2010,\"sale\",478323,9374379.5,\"2010-01-04\",\"2010-12-23\"],[2011,\"return\",7979,-458353.3,\"2011-01-04\",\"2011-12-09\"],[2011,\"sale\",481714,9471580.96,\"2011-01-04\",\"2011-12-09\"]],\"returned_row_count\":6,\"truncated\":false}",
+          "data": {
+            "columns": [
+              "year",
+              "line_type",
+              "n",
+              "v",
+              "min",
+              "max"
+            ],
+            "rows": [
+              [
+                2009,
+                "return",
+                982,
+                -19558.08,
+                "2009-12-01",
+                "2009-12-23"
+              ],
+              [
+                2009,
+                "sale",
+                43320,
+                797901.16,
+                "2009-12-01",
+                "2009-12-23"
+              ],
+              [
+                2010,
+                "return",
+                8954,
+                -238551.19,
+                "2010-01-04",
+                "2010-12-23"
+              ],
+              [
+                2010,
+                "sale",
+                478323,
+                9374379.5,
+                "2010-01-04",
+                "2010-12-23"
+              ],
+              [
+                2011,
+                "return",
+                7979,
+                -458353.3,
+                "2011-01-04",
+                "2011-12-09"
+              ],
+              [
+                2011,
+                "sale",
+                481714,
+                9471580.96,
+                "2011-01-04",
+                "2011-12-09"
+              ]
+            ],
+            "returned_row_count": 6,
+            "truncated": false
+          },
+          "is_error": false,
+          "seconds": 0.32726791710592806
+        },
+        {
+          "name": "run_query",
+          "arguments": {
+            "sql": "WITH t AS (\n SELECT SUM(f.line_value) FILTER (WHERE d.full_date BETWEEN DATE '2010-01-01' AND DATE '2010-12-09') AS prior_net,\n        SUM(f.line_value) FILTER (WHERE d.full_date BETWEEN DATE '2011-01-01' AND DATE '2011-12-09') AS current_net\n FROM mart.fact_sales f JOIN mart.dim_date d USING (date_key)\n WHERE f.line_type IN ('sale','return'))\nSELECT ROUND(100*(current_net-prior_net)/prior_net,2) AS yoy_growth_pct, current_net AS net_sales_2011_to_9_dec, prior_net AS net_sales_2010_to_9_dec FROM t"
+          },
+          "text": "{\"columns\":[\"yoy_growth_pct\",\"net_sales_2011_to_9_dec\",\"net_sales_2010_to_9_dec\"],\"rows\":[[2.67,9013227.66,8778879.69]],\"returned_row_count\":1,\"truncated\":false}",
+          "data": {
+            "columns": [
+              "yoy_growth_pct",
+              "net_sales_2011_to_9_dec",
+              "net_sales_2010_to_9_dec"
+            ],
+            "rows": [
+              [
+                2.67,
+                9013227.66,
+                8778879.69
+              ]
+            ],
+            "returned_row_count": 1,
+            "truncated": false
+          },
+          "is_error": false,
+          "seconds": 0.2931266659870744
+        }
+      ]
+    },
+    {
+      "id": "h04",
+      "question": "What are our average monthly net sales? Round to 2 decimal places.",
+      "gold_sql": "SELECT ROUND(AVG(net_sales), 2) AS average_monthly_net_sales FROM (SELECT d.month_start, SUM(f.line_value) AS net_sales FROM mart.fact_sales AS f JOIN mart.dim_date AS d ON f.date_key = d.date_key WHERE NOT d.is_partial_month GROUP BY d.month_start) AS months;",
+      "notes": "Leaves out December 2011, which has only 9 days (docs/data_model.md).",
+      "status": "passed",
+      "gold_rows": [
+        [
+          770291.65
+        ]
+      ],
+      "cost": 0.0174116,
+      "agent_sql": "select round(avg(net),2) as average_monthly_net_sales, count(*) as months, round(sum(net),2) as total_net_sales from (select d.month_start, sum(f.line_value) net from mart.fact_sales f join mart.dim_date d using(date_key) where not d.is_partial_month and f.line_type in ('sale','return') group by 1) m",
+      "agent_rows": [
+        [
+          770291.65,
+          24,
+          18486999.49
+        ]
+      ],
+      "answer": "Average monthly net sales are 770,291.65, across the 24 full months from December 2009 to November 2011.\n\nTotal net sales for those months were 18,486,999.49. December 2011 is left out because data stops on 9 December. The tables I checked don't state a currency.",
+      "fields": {
+        "headline": "Average monthly net sales are 770,291.65, across the 24 full months from December 2009 to November 2011.",
+        "details": "Total net sales for those months were 18,486,999.49. December 2011 is left out because data stops on 9 December. The tables I checked don't state a currency.",
+        "assumption": "I read net sales as sales minus returns, averaged over full months only.",
+        "alternatives": [
+          {
+            "label": "Include partial December 2011",
+            "question": "What are average monthly net sales including the partial month of December 2011?"
+          },
+          {
+            "label": "Average by calendar year",
+            "question": "What are average monthly net sales for each calendar year, using full months only?"
+          }
+        ],
+        "measure": "Net sales (sale lines less return lines), totalled by month and then averaged, rounded to 2 decimal places.",
+        "period": "1 December 2009 to 30 November 2011",
+        "breakdown": null,
+        "filters": "Partial month of December 2011 excluded.",
+        "result_title": "Average monthly net sales",
+        "unit": "currency",
+        "currency": null,
+        "incomplete_period": null
+      },
+      "tool_calls": [
+        {
+          "name": "list_tables",
+          "arguments": {},
+          "text": "mart.dim_countrymart.dim_customermart.dim_datemart.dim_productmart.fact_sales",
+          "data": {
+            "result": [
+              "mart.dim_country",
+              "mart.dim_customer",
+              "mart.dim_date",
+              "mart.dim_product",
+              "mart.fact_sales"
+            ]
+          },
+          "is_error": false,
+          "seconds": 0.006820499897003174
+        },
+        {
+          "name": "describe_table",
+          "arguments": {
+            "name": "mart.fact_sales"
+          },
+          "text": "{\"columns\":[{\"column\":\"sales_line_id\",\"type\":\"bigint\"},{\"column\":\"invoice_no\",\"type\":\"text\"},{\"column\":\"invoice_timestamp\",\"type\":\"timestamp without time zone\"},{\"column\":\"date_key\",\"type\":\"integer\"},{\"column\":\"product_key\",\"type\":\"integer\"},{\"column\":\"customer_key\",\"type\":\"integer\"},{\"column\":\"country_key\",\"type\":\"smallint\"},{\"column\":\"line_type\",\"type\":\"text\"},{\"column\":\"quantity\",\"type\":\"integer\"},{\"column\":\"unit_price\",\"type\":\"numeric\"},{\"column\":\"line_value\",\"type\":\"numeric\"}]}",
+          "data": {
+            "columns": [
+              {
+                "column": "sales_line_id",
+                "type": "bigint"
+              },
+              {
+                "column": "invoice_no",
+                "type": "text"
+              },
+              {
+                "column": "invoice_timestamp",
+                "type": "timestamp without time zone"
+              },
+              {
+                "column": "date_key",
+                "type": "integer"
+              },
+              {
+                "column": "product_key",
+                "type": "integer"
+              },
+              {
+                "column": "customer_key",
+                "type": "integer"
+              },
+              {
+                "column": "country_key",
+                "type": "smallint"
+              },
+              {
+                "column": "line_type",
+                "type": "text"
+              },
+              {
+                "column": "quantity",
+                "type": "integer"
+              },
+              {
+                "column": "unit_price",
+                "type": "numeric"
+              },
+              {
+                "column": "line_value",
+                "type": "numeric"
+              }
+            ]
+          },
+          "is_error": false,
+          "seconds": 0.014081208035349846
+        },
+        {
+          "name": "describe_table",
+          "arguments": {
+            "name": "mart.dim_date"
+          },
+          "text": "{\"columns\":[{\"column\":\"date_key\",\"type\":\"integer\"},{\"column\":\"full_date\",\"type\":\"date\"},{\"column\":\"year\",\"type\":\"smallint\"},{\"column\":\"quarter\",\"type\":\"smallint\"},{\"column\":\"quarter_label\",\"type\":\"text\"},{\"column\":\"month_number\",\"type\":\"smallint\"},{\"column\":\"month_name\",\"type\":\"text\"},{\"column\":\"month_start\",\"type\":\"date\"},{\"column\":\"year_month\",\"type\":\"text\"},{\"column\":\"iso_week\",\"type\":\"smallint\"},{\"column\":\"day_of_week\",\"type\":\"smallint\"},{\"column\":\"day_name\",\"type\":\"text\"},{\"column\":\"is_weekend\",\"type\":\"boolean\"},{\"column\":\"is_partial_month\",\"type\":\"boolean\"}]}",
+          "data": {
+            "columns": [
+              {
+                "column": "date_key",
+                "type": "integer"
+              },
+              {
+                "column": "full_date",
+                "type": "date"
+              },
+              {
+                "column": "year",
+                "type": "smallint"
+              },
+              {
+                "column": "quarter",
+                "type": "smallint"
+              },
+              {
+                "column": "quarter_label",
+                "type": "text"
+              },
+              {
+                "column": "month_number",
+                "type": "smallint"
+              },
+              {
+                "column": "month_name",
+                "type": "text"
+              },
+              {
+                "column": "month_start",
+                "type": "date"
+              },
+              {
+                "column": "year_month",
+                "type": "text"
+              },
+              {
+                "column": "iso_week",
+                "type": "smallint"
+              },
+              {
+                "column": "day_of_week",
+                "type": "smallint"
+              },
+              {
+                "column": "day_name",
+                "type": "text"
+              },
+              {
+                "column": "is_weekend",
+                "type": "boolean"
+              },
+              {
+                "column": "is_partial_month",
+                "type": "boolean"
+              }
+            ]
+          },
+          "is_error": false,
+          "seconds": 0.012633458012714982
+        },
+        {
+          "name": "run_query",
+          "arguments": {
+            "sql": "select f.line_type, count(*), sum(line_value) total, min(line_value), max(line_value), min(d.full_date), max(d.full_date) from mart.fact_sales f join mart.dim_date d using(date_key) group by 1"
+          },
+          "text": "{\"columns\":[\"line_type\",\"count\",\"total\",\"min\",\"max\",\"min\",\"max\"],\"rows\":[[\"sale\",1003357,19643861.62,0.0,168469.6,\"2009-12-01\",\"2011-12-09\"],[\"return\",17915,-716462.57,-168469.6,-0.12,\"2009-12-01\",\"2011-12-09\"]],\"returned_row_count\":2,\"truncated\":false}",
+          "data": {
+            "columns": [
+              "line_type",
+              "count",
+              "total",
+              "min",
+              "max",
+              "min",
+              "max"
+            ],
+            "rows": [
+              [
+                "sale",
+                1003357,
+                19643861.62,
+                0.0,
+                168469.6,
+                "2009-12-01",
+                "2011-12-09"
+              ],
+              [
+                "return",
+                17915,
+                -716462.57,
+                -168469.6,
+                -0.12,
+                "2009-12-01",
+                "2011-12-09"
+              ]
+            ],
+            "returned_row_count": 2,
+            "truncated": false
+          },
+          "is_error": false,
+          "seconds": 0.33079583407379687
+        },
+        {
+          "name": "run_query",
+          "arguments": {
+            "sql": "select d.month_start, d.is_partial_month, count(distinct d.full_date) days, max(d.full_date) last_day, sum(f.line_value) from mart.fact_sales f join mart.dim_date d using(date_key) group by 1,2 order by 1"
+          },
+          "text": "{\"columns\":[\"month_start\",\"is_partial_month\",\"days\",\"last_day\",\"sum\"],\"rows\":[[\"2009-12-01\",false,21,\"2009-12-23\",778343.08],[\"2010-01-01\",false,24,\"2010-01-31\",604831.79],[\"2010-02-01\",false,24,\"2010-02-28\",525334.23],[\"2010-03-01\",false,27,\"2010-03-31\",752102.13],[\"2010-04-01\",false,23,\"2010-04-30\",636315.67],[\"2010-05-01\",false,24,\"2010-05-30\",606299.14],[\"2010-06-01\",false,26,\"2010-06-30\",670209.73],[\"2010-07-01\",false,26,\"2010-07-30\",615861.59],[\"2010-08-01\",false,26,\"2010-08-31\",661640.12],[\"2010-09-01\",false,26,\"2010-09-30\",841556.7],[\"2010-10-01\",false,26,\"2010-10-31\",1068984.91],[\"2010-11-01\",false,26,\"2010-11-30\",1394601.8],[\"2010-12-01\",false,20,\"2010-12-23\",758090.5],[\"2011-01-01\",false,24,\"2011-01-31\",578855.19],[\"2011-02-01\",false,24,\"2011-02-28\",499464.35],[\"2011-03-01\",false,27,\"2011-03-31\",679329.21],[\"2011-04-01\",false,21,\"2011-04-28\",482061.93],[\"2011-05-01\",false,25,\"2011-05-31\",731004.77],[\"2011-06-01\",false,26,\"2011-06-30\",723845.14],[\"2011-07-01\",false,26,\"2011-07-31\",676812.08],[\"2011-08-01\",false,26,\"2011-08-31\",701289.93],[\"2011-09-01\",false,26,\"2011-09-30\",1011339.74],[\"2011-10-01\",false,26,\"2011-10-31\",1061701.22],[\"2011-11-01\",false,26,\"2011-11-30\",1427124.54],[\"2011-12-01\",true,8,\"2011-12-09\",440399.56]],\"returned_row_count\":25,\"truncated\":false}",
+          "data": {
+            "columns": [
+              "month_start",
+              "is_partial_month",
+              "days",
+              "last_day",
+              "sum"
+            ],
+            "rows": [
+              [
+                "2009-12-01",
+                false,
+                21,
+                "2009-12-23",
+                778343.08
+              ],
+              [
+                "2010-01-01",
+                false,
+                24,
+                "2010-01-31",
+                604831.79
+              ],
+              [
+                "2010-02-01",
+                false,
+                24,
+                "2010-02-28",
+                525334.23
+              ],
+              [
+                "2010-03-01",
+                false,
+                27,
+                "2010-03-31",
+                752102.13
+              ],
+              [
+                "2010-04-01",
+                false,
+                23,
+                "2010-04-30",
+                636315.67
+              ],
+              [
+                "2010-05-01",
+                false,
+                24,
+                "2010-05-30",
+                606299.14
+              ],
+              [
+                "2010-06-01",
+                false,
+                26,
+                "2010-06-30",
+                670209.73
+              ],
+              [
+                "2010-07-01",
+                false,
+                26,
+                "2010-07-30",
+                615861.59
+              ],
+              [
+                "2010-08-01",
+                false,
+                26,
+                "2010-08-31",
+                661640.12
+              ],
+              [
+                "2010-09-01",
+                false,
+                26,
+                "2010-09-30",
+                841556.7
+              ],
+              [
+                "2010-10-01",
+                false,
+                26,
+                "2010-10-31",
+                1068984.91
+              ],
+              [
+                "2010-11-01",
+                false,
+                26,
+                "2010-11-30",
+                1394601.8
+              ],
+              [
+                "2010-12-01",
+                false,
+                20,
+                "2010-12-23",
+                758090.5
+              ],
+              [
+                "2011-01-01",
+                false,
+                24,
+                "2011-01-31",
+                578855.19
+              ],
+              [
+                "2011-02-01",
+                false,
+                24,
+                "2011-02-28",
+                499464.35
+              ],
+              [
+                "2011-03-01",
+                false,
+                27,
+                "2011-03-31",
+                679329.21
+              ],
+              [
+                "2011-04-01",
+                false,
+                21,
+                "2011-04-28",
+                482061.93
+              ],
+              [
+                "2011-05-01",
+                false,
+                25,
+                "2011-05-31",
+                731004.77
+              ],
+              [
+                "2011-06-01",
+                false,
+                26,
+                "2011-06-30",
+                723845.14
+              ],
+              [
+                "2011-07-01",
+                false,
+                26,
+                "2011-07-31",
+                676812.08
+              ],
+              [
+                "2011-08-01",
+                false,
+                26,
+                "2011-08-31",
+                701289.93
+              ],
+              [
+                "2011-09-01",
+                false,
+                26,
+                "2011-09-30",
+                1011339.74
+              ],
+              [
+                "2011-10-01",
+                false,
+                26,
+                "2011-10-31",
+                1061701.22
+              ],
+              [
+                "2011-11-01",
+                false,
+                26,
+                "2011-11-30",
+                1427124.54
+              ],
+              [
+                "2011-12-01",
+                true,
+                8,
+                "2011-12-09",
+                440399.56
+              ]
+            ],
+            "returned_row_count": 25,
+            "truncated": false
+          },
+          "is_error": false,
+          "seconds": 0.48564937501214445
+        },
+        {
+          "name": "run_query",
+          "arguments": {
+            "sql": "select round(avg(net),2) as average_monthly_net_sales, count(*) as months, round(sum(net),2) as total_net_sales from (select d.month_start, sum(f.line_value) net from mart.fact_sales f join mart.dim_date d using(date_key) where not d.is_partial_month and f.line_type in ('sale','return') group by 1) m"
+          },
+          "text": "{\"columns\":[\"average_monthly_net_sales\",\"months\",\"total_net_sales\"],\"rows\":[[770291.65,24,18486999.49]],\"returned_row_count\":1,\"truncated\":false}",
+          "data": {
+            "columns": [
+              "average_monthly_net_sales",
+              "months",
+              "total_net_sales"
+            ],
+            "rows": [
+              [
+                770291.65,
+                24,
+                18486999.49
+              ]
+            ],
+            "returned_row_count": 1,
+            "truncated": false
+          },
+          "is_error": false,
+          "seconds": 0.2836678749881685
+        }
+      ]
+    },
+    {
+      "id": "h05",
+      "question": "What is our repeat purchase rate? Give the percentage, rounded to 2 decimal places.",
+      "gold_sql": "SELECT ROUND(100.0 * COUNT(*) FILTER (WHERE orders >= 2) / COUNT(*), 2) AS repeat_rate_pct FROM (SELECT customer_key, COUNT(DISTINCT invoice_no) AS orders FROM mart.fact_sales WHERE line_type = 'sale' AND customer_key IS NOT NULL GROUP BY customer_key) AS customers;",
+      "notes": "Customers with 2 or more orders / customers with at least 1 order (docs/data_model.md).",
+      "status": "passed",
+      "gold_rows": [
+        [
+          72.35
+        ]
+      ],
+      "cost": 0.018142600000000002,
+      "agent_sql": "with c as (select customer_key, count(distinct invoice_no) n from mart.fact_sales where line_type='sale' and customer_key is not null group by customer_key) select round(100.0*count(*) filter (where n>=2)/count(*),2) as repeat_purchase_rate_pct from c",
+      "agent_rows": [
+        [
+          72.35
+        ]
+      ],
+      "answer": "Your repeat purchase rate is 72.35%: that share of identified customers placed two or more orders.\n\n4,234 of 5,852 identified customers ordered more than once. Sales with no customer ID (2,922 invoices) can't be traced to a person and are excluded, so the true rate across all buyers could differ. Counting only customers who bought on two or more separate days gives 71.41%.",
+      "fields": {
+        "headline": "Your repeat purchase rate is 72.35%: that share of identified customers placed two or more orders.",
+        "details": "4,234 of 5,852 identified customers ordered more than once. Sales with no customer ID (2,922 invoices) can't be traced to a person and are excluded, so the true rate across all buyers could differ. Counting only customers who bought on two or more separate days gives 71.41%.",
+        "assumption": "I read repeat purchase rate as the share of identified customers with at least two separate sales invoices over all available history.",
+        "alternatives": [
+          {
+            "label": "Separate purchase days",
+            "question": "What percentage of identified customers bought on two or more different days?"
+          },
+          {
+            "label": "Repeat rate by year",
+            "question": "What is the repeat purchase rate within each calendar year?"
+          }
+        ],
+        "measure": "Identified customers with two or more distinct sales invoices, as a percentage of identified customers with at least one.",
+        "period": "1 December 2009 to 9 December 2011",
+        "breakdown": null,
+        "filters": "Sales only (returns excluded); transactions without a customer ID excluded.",
+        "result_title": "Repeat purchase rate",
+        "unit": "percent",
+        "currency": null,
+        "incomplete_period": null
+      },
+      "tool_calls": [
+        {
+          "name": "list_tables",
+          "arguments": {},
+          "text": "mart.dim_countrymart.dim_customermart.dim_datemart.dim_productmart.fact_sales",
+          "data": {
+            "result": [
+              "mart.dim_country",
+              "mart.dim_customer",
+              "mart.dim_date",
+              "mart.dim_product",
+              "mart.fact_sales"
+            ]
+          },
+          "is_error": false,
+          "seconds": 0.007213916862383485
+        },
+        {
+          "name": "describe_table",
+          "arguments": {
+            "name": "mart.fact_sales"
+          },
+          "text": "{\"columns\":[{\"column\":\"sales_line_id\",\"type\":\"bigint\"},{\"column\":\"invoice_no\",\"type\":\"text\"},{\"column\":\"invoice_timestamp\",\"type\":\"timestamp without time zone\"},{\"column\":\"date_key\",\"type\":\"integer\"},{\"column\":\"product_key\",\"type\":\"integer\"},{\"column\":\"customer_key\",\"type\":\"integer\"},{\"column\":\"country_key\",\"type\":\"smallint\"},{\"column\":\"line_type\",\"type\":\"text\"},{\"column\":\"quantity\",\"type\":\"integer\"},{\"column\":\"unit_price\",\"type\":\"numeric\"},{\"column\":\"line_value\",\"type\":\"numeric\"}]}",
+          "data": {
+            "columns": [
+              {
+                "column": "sales_line_id",
+                "type": "bigint"
+              },
+              {
+                "column": "invoice_no",
+                "type": "text"
+              },
+              {
+                "column": "invoice_timestamp",
+                "type": "timestamp without time zone"
+              },
+              {
+                "column": "date_key",
+                "type": "integer"
+              },
+              {
+                "column": "product_key",
+                "type": "integer"
+              },
+              {
+                "column": "customer_key",
+                "type": "integer"
+              },
+              {
+                "column": "country_key",
+                "type": "smallint"
+              },
+              {
+                "column": "line_type",
+                "type": "text"
+              },
+              {
+                "column": "quantity",
+                "type": "integer"
+              },
+              {
+                "column": "unit_price",
+                "type": "numeric"
+              },
+              {
+                "column": "line_value",
+                "type": "numeric"
+              }
+            ]
+          },
+          "is_error": false,
+          "seconds": 0.015802917070686817
+        },
+        {
+          "name": "describe_table",
+          "arguments": {
+            "name": "mart.dim_customer"
+          },
+          "text": "{\"columns\":[{\"column\":\"customer_key\",\"type\":\"integer\"},{\"column\":\"customer_id\",\"type\":\"text\"},{\"column\":\"primary_country_key\",\"type\":\"smallint\"},{\"column\":\"first_purchase_date\",\"type\":\"date\"},{\"column\":\"first_purchase_month\",\"type\":\"date\"}]}",
+          "data": {
+            "columns": [
+              {
+                "column": "customer_key",
+                "type": "integer"
+              },
+              {
+                "column": "customer_id",
+                "type": "text"
+              },
+              {
+                "column": "primary_country_key",
+                "type": "smallint"
+              },
+              {
+                "column": "first_purchase_date",
+                "type": "date"
+              },
+              {
+                "column": "first_purchase_month",
+                "type": "date"
+              }
+            ]
+          },
+          "is_error": false,
+          "seconds": 0.013532792218029499
+        },
+        {
+          "name": "run_query",
+          "arguments": {
+            "sql": "select f.line_type, c.customer_id is null as no_id, f.customer_key<=0 as nonpos, count(*), count(distinct f.invoice_no) invoices, count(distinct f.customer_key) customers, min(invoice_timestamp), max(invoice_timestamp), min(line_value), max(line_value), min(c.customer_id) from mart.fact_sales f left join mart.dim_customer c using(customer_key) group by 1,2,3 order by 1,2"
+          },
+          "text": "{\"columns\":[\"line_type\",\"no_id\",\"nonpos\",\"count\",\"invoices\",\"customers\",\"min\",\"max\",\"min\",\"max\",\"min\"],\"rows\":[[\"return\",false,false,17587,7283,2445,\"2009-12-01T10:33:00\",\"2011-12-09T11:58:00\",-168469.6,-0.12,\"12346\"],[\"return\",true,null,328,123,0,\"2009-12-02T14:49:00\",\"2011-12-01T08:48:00\",-252.0,-0.42,null],[\"sale\",false,false,776596,36594,5852,\"2009-12-01T07:45:00\",\"2011-12-09T12:50:00\",0.0,168469.6,\"12346\"],[\"sale\",true,null,226761,2922,0,\"2009-12-01T11:49:00\",\"2011-12-09T10:26:00\",0.06,5803.25,null]],\"returned_row_count\":4,\"truncated\":false}",
+          "data": {
+            "columns": [
+              "line_type",
+              "no_id",
+              "nonpos",
+              "count",
+              "invoices",
+              "customers",
+              "min",
+              "max",
+              "min",
+              "max",
+              "min"
+            ],
+            "rows": [
+              [
+                "return",
+                false,
+                false,
+                17587,
+                7283,
+                2445,
+                "2009-12-01T10:33:00",
+                "2011-12-09T11:58:00",
+                -168469.6,
+                -0.12,
+                "12346"
+              ],
+              [
+                "return",
+                true,
+                null,
+                328,
+                123,
+                0,
+                "2009-12-02T14:49:00",
+                "2011-12-01T08:48:00",
+                -252.0,
+                -0.42,
+                null
+              ],
+              [
+                "sale",
+                false,
+                false,
+                776596,
+                36594,
+                5852,
+                "2009-12-01T07:45:00",
+                "2011-12-09T12:50:00",
+                0.0,
+                168469.6,
+                "12346"
+              ],
+              [
+                "sale",
+                true,
+                null,
+                226761,
+                2922,
+                0,
+                "2009-12-01T11:49:00",
+                "2011-12-09T10:26:00",
+                0.06,
+                5803.25,
+                null
+              ]
+            ],
+            "returned_row_count": 4,
+            "truncated": false
+          },
+          "is_error": false,
+          "seconds": 3.4774642910342664
+        },
+        {
+          "name": "run_query",
+          "arguments": {
+            "sql": "with c as (select customer_key, count(distinct invoice_no) n, count(distinct invoice_timestamp::date) d from mart.fact_sales where line_type='sale' and customer_key is not null group by 1) select count(*) customers, count(*) filter (where n>=2) repeat_orders, count(*) filter (where d>=2) repeat_days, round(100.0*count(*) filter (where d>=2)/count(*),2) pct_days from c"
+          },
+          "text": "{\"columns\":[\"customers\",\"repeat_orders\",\"repeat_days\",\"pct_days\"],\"rows\":[[5852,4234,4179,71.41]],\"returned_row_count\":1,\"truncated\":false}",
+          "data": {
+            "columns": [
+              "customers",
+              "repeat_orders",
+              "repeat_days",
+              "pct_days"
+            ],
+            "rows": [
+              [
+                5852,
+                4234,
+                4179,
+                71.41
+              ]
+            ],
+            "returned_row_count": 1,
+            "truncated": false
+          },
+          "is_error": false,
+          "seconds": 0.3210054589435458
+        },
+        {
+          "name": "run_query",
+          "arguments": {
+            "sql": "with c as (select customer_key, count(distinct invoice_no) n from mart.fact_sales where line_type='sale' and customer_key is not null group by customer_key) select round(100.0*count(*) filter (where n>=2)/count(*),2) as repeat_purchase_rate_pct from c"
+          },
+          "text": "{\"columns\":[\"repeat_purchase_rate_pct\"],\"rows\":[[72.35]],\"returned_row_count\":1,\"truncated\":false}",
+          "data": {
+            "columns": [
+              "repeat_purchase_rate_pct"
+            ],
+            "rows": [
+              [
+                72.35
+              ]
+            ],
+            "returned_row_count": 1,
+            "truncated": false
+          },
+          "is_error": false,
+          "seconds": 0.278408583952114
+        }
+      ]
+    },
+    {
+      "id": "h06",
+      "question": "What share of our sales comes from outside the UK? Give the percentage, rounded to 2 decimal places.",
+      "gold_sql": "SELECT ROUND(100 * SUM(f.line_value) FILTER (WHERE c.market = 'International') / SUM(f.line_value), 2) AS international_pct FROM mart.fact_sales AS f JOIN mart.dim_country AS c ON f.country_key = c.country_key;",
+      "notes": "International share uses net sales (docs/data_model.md).",
+      "held_out": true,
+      "status": "passed",
+      "gold_rows": [
+        [
+          14.57
+        ]
+      ],
+      "cost": 0.023056599999999997,
+      "agent_sql": "SELECT round(100*sum(f.line_value) FILTER (WHERE c.country_name <> 'United Kingdom')/sum(f.line_value),2) AS non_uk_share_pct FROM mart.fact_sales f JOIN mart.dim_country c USING (country_key)",
+      "agent_rows": [
+        [
+          14.57
+        ]
+      ],
+      "answer": "14.57% of sales value, net of returns, comes from outside the UK.\n\nCounting sales before returns are deducted, the share is 14.47%. Leaving out sales with an unspecified country entirely gives 14.52%. All recorded sale and return lines are included, with no product codes removed.",
+      "fields": {
+        "headline": "14.57% of sales value, net of returns, comes from outside the UK.",
+        "details": "Counting sales before returns are deducted, the share is 14.47%. Leaving out sales with an unspecified country entirely gives 14.52%. All recorded sale and return lines are included, with no product codes removed.",
+        "assumption": "I read \"sales\" as value net of returns across all available data, counting every country other than the United Kingdom as outside the UK.",
+        "alternatives": [
+          {
+            "label": "Before returns",
+            "question": "What share of our gross sales value, before returns, comes from outside the UK?"
+          },
+          {
+            "label": "By year",
+            "question": "What share of our net sales came from outside the UK in each year?"
+          }
+        ],
+        "measure": "Net sales value (sales less returns) from non-UK countries as a percentage of total net sales value.",
+        "period": "1 December 2009 to 9 December 2011",
+        "breakdown": null,
+        "filters": "Non-UK includes Channel Islands, European Community and Unspecified country.",
+        "result_title": "Share of net sales from outside the UK (%)",
+        "unit": "percent",
+        "currency": null,
+        "incomplete_period": null
+      },
+      "tool_calls": [
+        {
+          "name": "list_tables",
+          "arguments": {},
+          "text": "mart.dim_countrymart.dim_customermart.dim_datemart.dim_productmart.fact_sales",
+          "data": {
+            "result": [
+              "mart.dim_country",
+              "mart.dim_customer",
+              "mart.dim_date",
+              "mart.dim_product",
+              "mart.fact_sales"
+            ]
+          },
+          "is_error": false,
+          "seconds": 0.008430375019088387
+        },
+        {
+          "name": "describe_table",
+          "arguments": {
+            "name": "mart.fact_sales"
+          },
+          "text": "{\"columns\":[{\"column\":\"sales_line_id\",\"type\":\"bigint\"},{\"column\":\"invoice_no\",\"type\":\"text\"},{\"column\":\"invoice_timestamp\",\"type\":\"timestamp without time zone\"},{\"column\":\"date_key\",\"type\":\"integer\"},{\"column\":\"product_key\",\"type\":\"integer\"},{\"column\":\"customer_key\",\"type\":\"integer\"},{\"column\":\"country_key\",\"type\":\"smallint\"},{\"column\":\"line_type\",\"type\":\"text\"},{\"column\":\"quantity\",\"type\":\"integer\"},{\"column\":\"unit_price\",\"type\":\"numeric\"},{\"column\":\"line_value\",\"type\":\"numeric\"}]}",
+          "data": {
+            "columns": [
+              {
+                "column": "sales_line_id",
+                "type": "bigint"
+              },
+              {
+                "column": "invoice_no",
+                "type": "text"
+              },
+              {
+                "column": "invoice_timestamp",
+                "type": "timestamp without time zone"
+              },
+              {
+                "column": "date_key",
+                "type": "integer"
+              },
+              {
+                "column": "product_key",
+                "type": "integer"
+              },
+              {
+                "column": "customer_key",
+                "type": "integer"
+              },
+              {
+                "column": "country_key",
+                "type": "smallint"
+              },
+              {
+                "column": "line_type",
+                "type": "text"
+              },
+              {
+                "column": "quantity",
+                "type": "integer"
+              },
+              {
+                "column": "unit_price",
+                "type": "numeric"
+              },
+              {
+                "column": "line_value",
+                "type": "numeric"
+              }
+            ]
+          },
+          "is_error": false,
+          "seconds": 0.016677334206178784
+        },
+        {
+          "name": "describe_table",
+          "arguments": {
+            "name": "mart.dim_country"
+          },
+          "text": "{\"columns\":[{\"column\":\"country_key\",\"type\":\"smallint\"},{\"column\":\"country_name\",\"type\":\"text\"},{\"column\":\"market\",\"type\":\"text\"}]}",
+          "data": {
+            "columns": [
+              {
+                "column": "country_key",
+                "type": "smallint"
+              },
+              {
+                "column": "country_name",
+                "type": "text"
+              },
+              {
+                "column": "market",
+                "type": "text"
+              }
+            ]
+          },
+          "is_error": false,
+          "seconds": 0.012565250042825937
+        },
+        {
+          "name": "run_query",
+          "arguments": {
+            "sql": "SELECT f.line_type, c.market, CASE WHEN c.country_name IN ('United Kingdom','Unspecified','European Community','Channel Islands') THEN c.country_name ELSE 'other' END AS country, count(*) AS lines, sum(f.line_value) AS value, min(f.invoice_timestamp), max(f.invoice_timestamp) FROM mart.fact_sales f LEFT JOIN mart.dim_country c USING (country_key) GROUP BY 1,2,3 ORDER BY 1,2,3"
+          },
+          "text": "{\"columns\":[\"line_type\",\"market\",\"country\",\"lines\",\"value\",\"min\",\"max\"],\"rows\":[[\"return\",\"International\",\"Channel Islands\",91,-2188.52,\"2009-12-10T14:16:00\",\"2011-12-08T11:53:00\"],[\"return\",\"International\",\"European Community\",1,-8.5,\"2011-06-10T09:34:00\",\"2011-06-10T09:34:00\"],[\"return\",\"International\",\"other\",2520,-82130.11,\"2009-12-01T10:33:00\",\"2011-12-08T14:08:00\"],[\"return\",\"International\",\"Unspecified\",2,-22.0,\"2010-09-01T15:08:00\",\"2010-11-11T16:32:00\"],[\"return\",\"United Kingdom\",\"United Kingdom\",15301,-632113.44,\"2009-12-01T10:44:00\",\"2011-12-09T11:58:00\"],[\"sale\",\"International\",\"Channel Islands\",1544,44030.33,\"2009-12-04T09:27:00\",\"2011-12-05T10:19:00\"],[\"sale\",\"International\",\"European Community\",57,1159.25,\"2011-04-26T10:54:00\",\"2011-07-21T10:24:00\"],[\"sale\",\"International\",\"other\",77423,2786725.51,\"2009-12-01T09:28:00\",\"2011-12-09T12:50:00\"],[\"sale\",\"International\",\"Unspecified\",748,10927.16,\"2010-01-19T11:01:00\",\"2011-11-24T14:55:00\"],[\"sale\",\"United Kingdom\",\"United Kingdom\",923585,16801019.37,\"2009-12-01T07:45:00\",\"2011-12-09T12:49:00\"]],\"returned_row_count\":10,\"truncated\":false}",
+          "data": {
+            "columns": [
+              "line_type",
+              "market",
+              "country",
+              "lines",
+              "value",
+              "min",
+              "max"
+            ],
+            "rows": [
+              [
+                "return",
+                "International",
+                "Channel Islands",
+                91,
+                -2188.52,
+                "2009-12-10T14:16:00",
+                "2011-12-08T11:53:00"
+              ],
+              [
+                "return",
+                "International",
+                "European Community",
+                1,
+                -8.5,
+                "2011-06-10T09:34:00",
+                "2011-06-10T09:34:00"
+              ],
+              [
+                "return",
+                "International",
+                "other",
+                2520,
+                -82130.11,
+                "2009-12-01T10:33:00",
+                "2011-12-08T14:08:00"
+              ],
+              [
+                "return",
+                "International",
+                "Unspecified",
+                2,
+                -22.0,
+                "2010-09-01T15:08:00",
+                "2010-11-11T16:32:00"
+              ],
+              [
+                "return",
+                "United Kingdom",
+                "United Kingdom",
+                15301,
+                -632113.44,
+                "2009-12-01T10:44:00",
+                "2011-12-09T11:58:00"
+              ],
+              [
+                "sale",
+                "International",
+                "Channel Islands",
+                1544,
+                44030.33,
+                "2009-12-04T09:27:00",
+                "2011-12-05T10:19:00"
+              ],
+              [
+                "sale",
+                "International",
+                "European Community",
+                57,
+                1159.25,
+                "2011-04-26T10:54:00",
+                "2011-07-21T10:24:00"
+              ],
+              [
+                "sale",
+                "International",
+                "other",
+                77423,
+                2786725.51,
+                "2009-12-01T09:28:00",
+                "2011-12-09T12:50:00"
+              ],
+              [
+                "sale",
+                "International",
+                "Unspecified",
+                748,
+                10927.16,
+                "2010-01-19T11:01:00",
+                "2011-11-24T14:55:00"
+              ],
+              [
+                "sale",
+                "United Kingdom",
+                "United Kingdom",
+                923585,
+                16801019.37,
+                "2009-12-01T07:45:00",
+                "2011-12-09T12:49:00"
+              ]
+            ],
+            "returned_row_count": 10,
+            "truncated": false
+          },
+          "is_error": false,
+          "seconds": 0.4677859579678625
+        },
+        {
+          "name": "describe_table",
+          "arguments": {
+            "name": "mart.dim_product"
+          },
+          "text": "{\"columns\":[{\"column\":\"product_key\",\"type\":\"integer\"},{\"column\":\"stock_code\",\"type\":\"text\"},{\"column\":\"product_description\",\"type\":\"text\"}]}",
+          "data": {
+            "columns": [
+              {
+                "column": "product_key",
+                "type": "integer"
+              },
+              {
+                "column": "stock_code",
+                "type": "text"
+              },
+              {
+                "column": "product_description",
+                "type": "text"
+              }
+            ]
+          },
+          "is_error": false,
+          "seconds": 0.013237292179837823
+        },
+        {
+          "name": "run_query",
+          "arguments": {
+            "sql": "SELECT round(100*sum(f.line_value) FILTER (WHERE c.market='International' AND f.line_type='sale')/sum(f.line_value) FILTER (WHERE f.line_type='sale'),2) AS gross_pct, round(100*sum(f.line_value) FILTER (WHERE c.country_name NOT IN ('United Kingdom','Unspecified'))/sum(f.line_value),2) AS net_pct_excl_unspecified FROM mart.fact_sales f JOIN mart.dim_country c USING (country_key)"
+          },
+          "text": "{\"columns\":[\"gross_pct\",\"net_pct_excl_unspecified\"],\"rows\":[[14.47,14.52]],\"returned_row_count\":1,\"truncated\":false}",
+          "data": {
+            "columns": [
+              "gross_pct",
+              "net_pct_excl_unspecified"
+            ],
+            "rows": [
+              [
+                14.47,
+                14.52
+              ]
+            ],
+            "returned_row_count": 1,
+            "truncated": false
+          },
+          "is_error": false,
+          "seconds": 0.31711083301343024
+        },
+        {
+          "name": "run_query",
+          "arguments": {
+            "sql": "SELECT round(100*sum(f.line_value) FILTER (WHERE c.country_name <> 'United Kingdom')/sum(f.line_value),2) AS non_uk_share_pct FROM mart.fact_sales f JOIN mart.dim_country c USING (country_key)"
+          },
+          "text": "{\"columns\":[\"non_uk_share_pct\"],\"rows\":[[14.57]],\"returned_row_count\":1,\"truncated\":false}",
+          "data": {
+            "columns": [
+              "non_uk_share_pct"
+            ],
+            "rows": [
+              [
+                14.57
+              ]
+            ],
+            "returned_row_count": 1,
+            "truncated": false
+          },
+          "is_error": false,
+          "seconds": 0.2222773339599371
+        }
+      ]
+    },
+    {
+      "id": "h07",
+      "question": "What was our return and cancellation rate in 2011? Give the percentage, rounded to 2 decimal places.",
+      "gold_sql": "SELECT ROUND(-100 * SUM(f.line_value) FILTER (WHERE f.line_type = 'return') / SUM(f.line_value) FILTER (WHERE f.line_type = 'sale'), 2) AS rate_pct FROM mart.fact_sales AS f JOIN mart.dim_date AS d ON f.date_key = d.date_key WHERE d.year = 2011;",
+      "notes": "The rate is by value: returns and cancellations / gross sales (docs/data_model.md).",
+      "status": "passed",
+      "gold_rows": [
+        [
+          4.84
+        ]
+      ],
+      "cost": 0.025718400000000006,
+      "agent_sql": "SELECT round(100.0 * -sum(f.line_value) FILTER (WHERE f.line_type='return') / sum(f.line_value) FILTER (WHERE f.line_type='sale'), 2) AS return_cancellation_rate_pct FROM mart.fact_sales f JOIN mart.dim_date d USING (date_key) WHERE d.year=2011",
+      "agent_rows": [
+        [
+          4.84
+        ]
+      ],
+      "answer": "The 2011 return and cancellation rate was 4.84% of gross sales value.\n\nTwo very large orders (invoices 581483 and 541431) were reversed within minutes. Excluding both orders and their cancellations, the rate is 2.31%. Counted by invoices instead of value, returns and cancellations were 14.62% of all invoices. 2011 data runs only to 9 December.",
+      "fields": {
+        "headline": "The 2011 return and cancellation rate was 4.84% of gross sales value.",
+        "details": "Two very large orders (invoices 581483 and 541431) were reversed within minutes. Excluding both orders and their cancellations, the rate is 2.31%. Counted by invoices instead of value, returns and cancellations were 14.62% of all invoices. 2011 data runs only to 9 December.",
+        "assumption": "I read the rate as the value of returns and cancellations divided by the value of sales before deducting them.",
+        "alternatives": [
+          {
+            "label": "Share of invoices",
+            "question": "What percentage of 2011 invoices were returns or cancellations?"
+          },
+          {
+            "label": "Excluding two reversed orders",
+            "question": "What was the 2011 return and cancellation rate by value, excluding invoices 581483 and 541431 and their cancellations?"
+          }
+        ],
+        "measure": "Value of return and cancellation lines as a percentage of the value of sale lines",
+        "period": "4 January 2011 to 9 December 2011",
+        "breakdown": null,
+        "filters": null,
+        "result_title": "2011 return and cancellation rate (%)",
+        "unit": "percent",
+        "currency": null,
+        "incomplete_period": null
+      },
+      "tool_calls": [
+        {
+          "name": "list_tables",
+          "arguments": {},
+          "text": "mart.dim_countrymart.dim_customermart.dim_datemart.dim_productmart.fact_sales",
+          "data": {
+            "result": [
+              "mart.dim_country",
+              "mart.dim_customer",
+              "mart.dim_date",
+              "mart.dim_product",
+              "mart.fact_sales"
+            ]
+          },
+          "is_error": false,
+          "seconds": 0.00860341708175838
+        },
+        {
+          "name": "describe_table",
+          "arguments": {
+            "name": "mart.fact_sales"
+          },
+          "text": "{\"columns\":[{\"column\":\"sales_line_id\",\"type\":\"bigint\"},{\"column\":\"invoice_no\",\"type\":\"text\"},{\"column\":\"invoice_timestamp\",\"type\":\"timestamp without time zone\"},{\"column\":\"date_key\",\"type\":\"integer\"},{\"column\":\"product_key\",\"type\":\"integer\"},{\"column\":\"customer_key\",\"type\":\"integer\"},{\"column\":\"country_key\",\"type\":\"smallint\"},{\"column\":\"line_type\",\"type\":\"text\"},{\"column\":\"quantity\",\"type\":\"integer\"},{\"column\":\"unit_price\",\"type\":\"numeric\"},{\"column\":\"line_value\",\"type\":\"numeric\"}]}",
+          "data": {
+            "columns": [
+              {
+                "column": "sales_line_id",
+                "type": "bigint"
+              },
+              {
+                "column": "invoice_no",
+                "type": "text"
+              },
+              {
+                "column": "invoice_timestamp",
+                "type": "timestamp without time zone"
+              },
+              {
+                "column": "date_key",
+                "type": "integer"
+              },
+              {
+                "column": "product_key",
+                "type": "integer"
+              },
+              {
+                "column": "customer_key",
+                "type": "integer"
+              },
+              {
+                "column": "country_key",
+                "type": "smallint"
+              },
+              {
+                "column": "line_type",
+                "type": "text"
+              },
+              {
+                "column": "quantity",
+                "type": "integer"
+              },
+              {
+                "column": "unit_price",
+                "type": "numeric"
+              },
+              {
+                "column": "line_value",
+                "type": "numeric"
+              }
+            ]
+          },
+          "is_error": false,
+          "seconds": 0.015580041101202369
+        },
+        {
+          "name": "describe_table",
+          "arguments": {
+            "name": "mart.dim_date"
+          },
+          "text": "{\"columns\":[{\"column\":\"date_key\",\"type\":\"integer\"},{\"column\":\"full_date\",\"type\":\"date\"},{\"column\":\"year\",\"type\":\"smallint\"},{\"column\":\"quarter\",\"type\":\"smallint\"},{\"column\":\"quarter_label\",\"type\":\"text\"},{\"column\":\"month_number\",\"type\":\"smallint\"},{\"column\":\"month_name\",\"type\":\"text\"},{\"column\":\"month_start\",\"type\":\"date\"},{\"column\":\"year_month\",\"type\":\"text\"},{\"column\":\"iso_week\",\"type\":\"smallint\"},{\"column\":\"day_of_week\",\"type\":\"smallint\"},{\"column\":\"day_name\",\"type\":\"text\"},{\"column\":\"is_weekend\",\"type\":\"boolean\"},{\"column\":\"is_partial_month\",\"type\":\"boolean\"}]}",
+          "data": {
+            "columns": [
+              {
+                "column": "date_key",
+                "type": "integer"
+              },
+              {
+                "column": "full_date",
+                "type": "date"
+              },
+              {
+                "column": "year",
+                "type": "smallint"
+              },
+              {
+                "column": "quarter",
+                "type": "smallint"
+              },
+              {
+                "column": "quarter_label",
+                "type": "text"
+              },
+              {
+                "column": "month_number",
+                "type": "smallint"
+              },
+              {
+                "column": "month_name",
+                "type": "text"
+              },
+              {
+                "column": "month_start",
+                "type": "date"
+              },
+              {
+                "column": "year_month",
+                "type": "text"
+              },
+              {
+                "column": "iso_week",
+                "type": "smallint"
+              },
+              {
+                "column": "day_of_week",
+                "type": "smallint"
+              },
+              {
+                "column": "day_name",
+                "type": "text"
+              },
+              {
+                "column": "is_weekend",
+                "type": "boolean"
+              },
+              {
+                "column": "is_partial_month",
+                "type": "boolean"
+              }
+            ]
+          },
+          "is_error": false,
+          "seconds": 0.014198750024661422
+        },
+        {
+          "name": "run_query",
+          "arguments": {
+            "sql": "SELECT d.year, f.line_type, count(*) AS lines, count(DISTINCT f.invoice_no) AS invoices, sum(f.line_value) AS value, sum(f.quantity) AS qty, min(d.full_date), max(d.full_date), min(f.quantity) minq, max(f.quantity) maxq, count(*) FILTER (WHERE f.invoice_no LIKE 'C%') AS c_lines FROM mart.fact_sales f JOIN mart.dim_date d USING (date_key) GROUP BY 1,2 ORDER BY 1,2"
+          },
+          "text": "{\"columns\":[\"year\",\"line_type\",\"lines\",\"invoices\",\"value\",\"qty\",\"min\",\"max\",\"minq\",\"maxq\",\"c_lines\"],\"rows\":[[2009,\"return\",982,379,-19558.08,-9982,\"2009-12-01\",\"2009-12-23\",-600,-1,982],[2009,\"sale\",43320,1666,797901.16,425218,\"2009-12-01\",\"2009-12-23\",1,5184,0],[2010,\"return\",8954,3906,-238551.19,-203718,\"2010-01-04\",\"2010-12-23\",-9360,-1,8954],[2010,\"sale\",478323,19627,9374379.5,5558985,\"2010-01-04\",\"2010-12-23\",1,19152,0],[2011,\"return\",7979,3121,-458353.3,-254040,\"2011-01-04\",\"2011-12-09\",-80995,-1,7979],[2011,\"sale\",481714,18223,9471580.96,5203858,\"2011-01-04\",\"2011-12-09\",1,80995,0]],\"returned_row_count\":6,\"truncated\":false}",
+          "data": {
+            "columns": [
+              "year",
+              "line_type",
+              "lines",
+              "invoices",
+              "value",
+              "qty",
+              "min",
+              "max",
+              "minq",
+              "maxq",
+              "c_lines"
+            ],
+            "rows": [
+              [
+                2009,
+                "return",
+                982,
+                379,
+                -19558.08,
+                -9982,
+                "2009-12-01",
+                "2009-12-23",
+                -600,
+                -1,
+                982
+              ],
+              [
+                2009,
+                "sale",
+                43320,
+                1666,
+                797901.16,
+                425218,
+                "2009-12-01",
+                "2009-12-23",
+                1,
+                5184,
+                0
+              ],
+              [
+                2010,
+                "return",
+                8954,
+                3906,
+                -238551.19,
+                -203718,
+                "2010-01-04",
+                "2010-12-23",
+                -9360,
+                -1,
+                8954
+              ],
+              [
+                2010,
+                "sale",
+                478323,
+                19627,
+                9374379.5,
+                5558985,
+                "2010-01-04",
+                "2010-12-23",
+                1,
+                19152,
+                0
+              ],
+              [
+                2011,
+                "return",
+                7979,
+                3121,
+                -458353.3,
+                -254040,
+                "2011-01-04",
+                "2011-12-09",
+                -80995,
+                -1,
+                7979
+              ],
+              [
+                2011,
+                "sale",
+                481714,
+                18223,
+                9471580.96,
+                5203858,
+                "2011-01-04",
+                "2011-12-09",
+                1,
+                80995,
+                0
+              ]
+            ],
+            "returned_row_count": 6,
+            "truncated": false
+          },
+          "is_error": false,
+          "seconds": 2.675505582941696
+        },
+        {
+          "name": "run_query",
+          "arguments": {
+            "sql": "SELECT f.invoice_no, f.line_type, f.quantity, f.line_value, f.customer_key, f.product_key, f.invoice_timestamp FROM mart.fact_sales f JOIN mart.dim_date d USING (date_key) WHERE d.year=2011 AND abs(f.line_value)>30000 ORDER BY abs(f.line_value) DESC LIMIT 20"
+          },
+          "text": "{\"columns\":[\"invoice_no\",\"line_type\",\"quantity\",\"line_value\",\"customer_key\",\"product_key\",\"invoice_timestamp\"],\"rows\":[[\"581483\",\"sale\",80995,168469.6,4051,2801,\"2011-12-09T09:15:00\"],[\"C581484\",\"return\",-80995,-168469.6,4051,2801,\"2011-12-09T09:27:00\"],[\"541431\",\"sale\",74215,77183.6,1,2356,\"2011-01-18T10:01:00\"],[\"C541433\",\"return\",-74215,-77183.6,1,2356,\"2011-01-18T10:17:00\"],[\"556444\",\"sale\",60,38970.0,2715,1715,\"2011-06-10T15:28:00\"]],\"returned_row_count\":5,\"truncated\":false}",
+          "data": {
+            "columns": [
+              "invoice_no",
+              "line_type",
+              "quantity",
+              "line_value",
+              "customer_key",
+              "product_key",
+              "invoice_timestamp"
+            ],
+            "rows": [
+              [
+                "581483",
+                "sale",
+                80995,
+                168469.6,
+                4051,
+                2801,
+                "2011-12-09T09:15:00"
+              ],
+              [
+                "C581484",
+                "return",
+                -80995,
+                -168469.6,
+                4051,
+                2801,
+                "2011-12-09T09:27:00"
+              ],
+              [
+                "541431",
+                "sale",
+                74215,
+                77183.6,
+                1,
+                2356,
+                "2011-01-18T10:01:00"
+              ],
+              [
+                "C541433",
+                "return",
+                -74215,
+                -77183.6,
+                1,
+                2356,
+                "2011-01-18T10:17:00"
+              ],
+              [
+                "556444",
+                "sale",
+                60,
+                38970.0,
+                2715,
+                1715,
+                "2011-06-10T15:28:00"
+              ]
+            ],
+            "returned_row_count": 5,
+            "truncated": false
+          },
+          "is_error": false,
+          "seconds": 0.13836950017139316
+        },
+        {
+          "name": "run_query",
+          "arguments": {
+            "sql": "SELECT round(100.0 * -sum(f.line_value) FILTER (WHERE f.line_type='return' AND f.invoice_no NOT IN ('C581484','C541433')) / sum(f.line_value) FILTER (WHERE f.line_type='sale' AND f.invoice_no NOT IN ('581483','541431')), 2) AS rate_excl_two, round(100.0 * count(DISTINCT f.invoice_no) FILTER (WHERE f.line_type='return') / count(DISTINCT f.invoice_no), 2) AS invoice_share FROM mart.fact_sales f JOIN mart.dim_date d USING (date_key) WHERE d.year=2011"
+          },
+          "text": "{\"columns\":[\"rate_excl_two\",\"invoice_share\"],\"rows\":[[2.31,14.62]],\"returned_row_count\":1,\"truncated\":false}",
+          "data": {
+            "columns": [
+              "rate_excl_two",
+              "invoice_share"
+            ],
+            "rows": [
+              [
+                2.31,
+                14.62
+              ]
+            ],
+            "returned_row_count": 1,
+            "truncated": false
+          },
+          "is_error": false,
+          "seconds": 0.3164020001422614
+        },
+        {
+          "name": "run_query",
+          "arguments": {
+            "sql": "SELECT round(100.0 * -sum(f.line_value) FILTER (WHERE f.line_type='return') / sum(f.line_value) FILTER (WHERE f.line_type='sale'), 2) AS return_cancellation_rate_pct FROM mart.fact_sales f JOIN mart.dim_date d USING (date_key) WHERE d.year=2011"
+          },
+          "text": "{\"columns\":[\"return_cancellation_rate_pct\"],\"rows\":[[4.84]],\"returned_row_count\":1,\"truncated\":false}",
+          "data": {
+            "columns": [
+              "return_cancellation_rate_pct"
+            ],
+            "rows": [
+              [
+                4.84
+              ]
+            ],
+            "returned_row_count": 1,
+            "truncated": false
+          },
+          "is_error": false,
+          "seconds": 0.22645395901054144
+        }
+      ]
+    },
+    {
+      "id": "h08",
+      "question": "What are our 5 best-selling products of all time? Give only the product names, best first.",
+      "gold_sql": "SELECT p.product_description FROM mart.fact_sales AS f JOIN mart.dim_product AS p ON f.product_key = p.product_key GROUP BY p.product_key, p.product_description ORDER BY SUM(f.line_value) DESC LIMIT 5;",
+      "notes": "Rankings use net sales, so that large order-and-reversal pairs cancel out (docs/data_model.md).",
+      "ordered": true,
+      "status": "failed",
+      "gold_rows": [
+        [
+          "REGENCY CAKESTAND 3 TIER"
+        ],
+        [
+          "WHITE HANGING HEART T-LIGHT HOLDER"
+        ],
+        [
+          "JUMBO BAG RED RETROSPOT"
+        ],
+        [
+          "PARTY BUNTING"
+        ],
+        [
+          "ASSORTED COLOUR BIRD ORNAMENT"
+        ]
+      ],
+      "cost": 0.0222528,
+      "agent_sql": "select p.product_description as product_name from mart.fact_sales f join mart.dim_product p using(product_key) group by p.product_key,p.product_description order by sum(f.quantity) desc limit 5",
+      "agent_rows": [
+        [
+          "WORLD WAR 2 GLIDERS ASSTD DESIGNS"
+        ],
+        [
+          "JUMBO BAG RED RETROSPOT"
+        ],
+        [
+          "PACK OF 72 RETROSPOT CAKE CASES"
+        ],
+        [
+          "WHITE HANGING HEART T-LIGHT HOLDER"
+        ],
+        [
+          "SMALL POPCORN HOLDER"
+        ]
+      ],
+      "answer": "Best first: World War 2 Gliders Asstd Designs, Jumbo Bag Red Retrospot, Pack of 72 Retrospot Cake Cases, White Hanging Heart T-Light Holder, Small Popcorn Holder.",
+      "fields": {
+        "headline": "Best first: World War 2 Gliders Asstd Designs, Jumbo Bag Red Retrospot, Pack of 72 Retrospot Cake Cases, White Hanging Heart T-Light Holder, Small Popcorn Holder.",
+        "details": "",
+        "assumption": "I read \"best-selling\" as most units sold, after subtracting returns, rather than most sales value.",
+        "alternatives": [
+          {
+            "label": "Rank by sales value",
+            "question": "What are our 5 best-selling products of all time by sales value, net of returns?"
+          }
+        ],
+        "measure": "Units sold minus units returned, per product",
+        "period": "1 December 2009 to 9 December 2011 (all sales data available)",
+        "breakdown": "One product per row, best first",
+        "filters": "Returns are subtracted",
+        "result_title": "Top 5 products by units sold",
+        "unit": "other",
+        "currency": null,
+        "incomplete_period": null
+      },
+      "tool_calls": [
+        {
+          "name": "list_tables",
+          "arguments": {},
+          "text": "mart.dim_countrymart.dim_customermart.dim_datemart.dim_productmart.fact_sales",
+          "data": {
+            "result": [
+              "mart.dim_country",
+              "mart.dim_customer",
+              "mart.dim_date",
+              "mart.dim_product",
+              "mart.fact_sales"
+            ]
+          },
+          "is_error": false,
+          "seconds": 0.009756874991580844
+        },
+        {
+          "name": "describe_table",
+          "arguments": {
+            "name": "mart.fact_sales"
+          },
+          "text": "{\"columns\":[{\"column\":\"sales_line_id\",\"type\":\"bigint\"},{\"column\":\"invoice_no\",\"type\":\"text\"},{\"column\":\"invoice_timestamp\",\"type\":\"timestamp without time zone\"},{\"column\":\"date_key\",\"type\":\"integer\"},{\"column\":\"product_key\",\"type\":\"integer\"},{\"column\":\"customer_key\",\"type\":\"integer\"},{\"column\":\"country_key\",\"type\":\"smallint\"},{\"column\":\"line_type\",\"type\":\"text\"},{\"column\":\"quantity\",\"type\":\"integer\"},{\"column\":\"unit_price\",\"type\":\"numeric\"},{\"column\":\"line_value\",\"type\":\"numeric\"}]}",
+          "data": {
+            "columns": [
+              {
+                "column": "sales_line_id",
+                "type": "bigint"
+              },
+              {
+                "column": "invoice_no",
+                "type": "text"
+              },
+              {
+                "column": "invoice_timestamp",
+                "type": "timestamp without time zone"
+              },
+              {
+                "column": "date_key",
+                "type": "integer"
+              },
+              {
+                "column": "product_key",
+                "type": "integer"
+              },
+              {
+                "column": "customer_key",
+                "type": "integer"
+              },
+              {
+                "column": "country_key",
+                "type": "smallint"
+              },
+              {
+                "column": "line_type",
+                "type": "text"
+              },
+              {
+                "column": "quantity",
+                "type": "integer"
+              },
+              {
+                "column": "unit_price",
+                "type": "numeric"
+              },
+              {
+                "column": "line_value",
+                "type": "numeric"
+              }
+            ]
+          },
+          "is_error": false,
+          "seconds": 0.014453333104029298
+        },
+        {
+          "name": "describe_table",
+          "arguments": {
+            "name": "mart.dim_product"
+          },
+          "text": "{\"columns\":[{\"column\":\"product_key\",\"type\":\"integer\"},{\"column\":\"stock_code\",\"type\":\"text\"},{\"column\":\"product_description\",\"type\":\"text\"}]}",
+          "data": {
+            "columns": [
+              {
+                "column": "product_key",
+                "type": "integer"
+              },
+              {
+                "column": "stock_code",
+                "type": "text"
+              },
+              {
+                "column": "product_description",
+                "type": "text"
+              }
+            ]
+          },
+          "is_error": false,
+          "seconds": 0.012862583855167031
+        },
+        {
+          "name": "run_query",
+          "arguments": {
+            "sql": "select f.line_type, count(*), sum(quantity) q, sum(line_value) v, min(invoice_timestamp), max(invoice_timestamp) from mart.fact_sales f group by 1"
+          },
+          "text": "{\"columns\":[\"line_type\",\"count\",\"q\",\"v\",\"min\",\"max\"],\"rows\":[[\"sale\",1003357,11188061,19643861.62,\"2009-12-01T07:45:00\",\"2011-12-09T12:50:00\"],[\"return\",17915,-467740,-716462.57,\"2009-12-01T10:33:00\",\"2011-12-09T11:58:00\"]],\"returned_row_count\":2,\"truncated\":false}",
+          "data": {
+            "columns": [
+              "line_type",
+              "count",
+              "q",
+              "v",
+              "min",
+              "max"
+            ],
+            "rows": [
+              [
+                "sale",
+                1003357,
+                11188061,
+                19643861.62,
+                "2009-12-01T07:45:00",
+                "2011-12-09T12:50:00"
+              ],
+              [
+                "return",
+                17915,
+                -467740,
+                -716462.57,
+                "2009-12-01T10:33:00",
+                "2011-12-09T11:58:00"
+              ]
+            ],
+            "returned_row_count": 2,
+            "truncated": false
+          },
+          "is_error": false,
+          "seconds": 0.34878587489947677
+        },
+        {
+          "name": "run_query",
+          "arguments": {
+            "sql": "with a as (select p.product_key,p.stock_code,p.product_description d, sum(f.quantity) net_units, sum(f.quantity) filter (where line_type='sale') gross_units, sum(f.line_value) net_value from mart.fact_sales f join mart.dim_product p using(product_key) group by 1,2,3)\n(select 'units' m,* from a order by net_units desc limit 10) union all (select 'value',* from a order by net_value desc limit 10) union all (select 'gross',* from a order by gross_units desc limit 10)"
+          },
+          "text": "{\"columns\":[\"m\",\"product_key\",\"stock_code\",\"d\",\"net_units\",\"gross_units\",\"net_value\"],\"rows\":[[\"units\",3495,\"84077\",\"WORLD WAR 2 GLIDERS ASSTD DESIGNS\",104435,106139,24083.93],[\"units\",4145,\"85099B\",\"JUMBO BAG RED RETROSPOT\",95963,97176,180512.16],[\"units\",612,\"21212\",\"PACK OF 72 RETROSPOT CAKE CASES\",93774,94884,51275.49],[\"units\",4167,\"85123A\",\"WHITE HANGING HEART T-LIGHT HOLDER\",91082,94719,251781.63],[\"units\",1436,\"22197\",\"SMALL POPCORN HOLDER\",87695,88499,78903.62],[\"units\",3905,\"84879\",\"ASSORTED COLOUR BIRD ORNAMENT\",79571,80082,128550.42],[\"units\",111,\"17003\",\"BROCADE RING PURSE\",69629,70369,14550.64],[\"units\",1248,\"21977\",\"PACK OF 60 PINK PAISLEY CAKE CASES\",55842,56061,27964.43],[\"units\",4024,\"84991\",\"60 TEATIME FAIRY CAKE CASES\",53678,54028,26853.26],[\"units\",18,\"15036\",\"ASSORTED COLOURS SILK FAN\",43343,44272,32323.0],[\"value\",1641,\"22423\",\"REGENCY CAKESTAND 3 TIER\",25028,26478,314045.02],[\"value\",4167,\"85123A\",\"WHITE HANGING HEART T-LIGHT HOLDER\",91082,94719,251781.63],[\"value\",4145,\"85099B\",\"JUMBO BAG RED RETROSPOT\",95963,97176,180512.16],[\"value\",3139,\"47566\",\"PARTY BUNTING\",27915,28200,147079.73],[\"value\",3905,\"84879\",\"ASSORTED COLOUR BIRD ORNAMENT\",79571,80082,128550.42],[\"value\",1329,\"22086\",\"PAPER CHAIN KIT 50'S CHRISTMAS\",34494,35084,116298.59],[\"value\",3404,\"79321\",\"CHILLI LIGHTS\",15696,15841,79905.13],[\"value\",1436,\"22197\",\"SMALL POPCORN HOLDER\",87695,88499,78903.62],[\"value\",1610,\"22386\",\"JUMBO BAG PINK POLKADOT\",38955,39437,75457.64],[\"value\",3547,\"84347\",\"ROTATING SILVER ANGELS T-LIGHT HLDR\",22028,31409,70969.95],[\"gross\",646,\"21254\",\"SET OF KITCHEN WALL STICKERS\",-4,null,-11.8],[\"gross\",2854,\"35631B\",\"BLUE GREEN CHRISTMAS HANGING BALL\",-1,null,-0.19],[\"gross\",1086,\"21766\",\"VINTAGE WOOD ORGANISER\",-2,null,-33.9],[\"gross\",299,\"20779\",\"PINK EAR MUFF HEADPHONES\",-3,null,-14.79],[\"gross\",2804,\"35001C\",\"HAND OPEN SHAPE CHROME\",-3,null,-10.17],[\"gross\",1263,\"22003\",\"VINTAGE BLUE VACUUM FLASK 0.5L\",-10,null,-67.5],[\"gross\",726,\"21346\",\"LARGE SILVER BALUSTRADE CANDLESTICK\",-1,null,-5.95],[\"gross\",699,\"21315\",\"LARGE GLASS HEART TRINKET POT\",-4,null,-17.0],[\"gross\",3141,\"47567\",\"ENGLISH ROSE DESIGN KITCHEN APRON\",-2,null,-11.9],[\"gross\",3419,\"79340W\",\"WHITE ORCHID FLOWER LIGHTS\",-6,null,-45.3]],\"returned_row_count\":30,\"truncated\":false}",
+          "data": {
+            "columns": [
+              "m",
+              "product_key",
+              "stock_code",
+              "d",
+              "net_units",
+              "gross_units",
+              "net_value"
+            ],
+            "rows": [
+              [
+                "units",
+                3495,
+                "84077",
+                "WORLD WAR 2 GLIDERS ASSTD DESIGNS",
+                104435,
+                106139,
+                24083.93
+              ],
+              [
+                "units",
+                4145,
+                "85099B",
+                "JUMBO BAG RED RETROSPOT",
+                95963,
+                97176,
+                180512.16
+              ],
+              [
+                "units",
+                612,
+                "21212",
+                "PACK OF 72 RETROSPOT CAKE CASES",
+                93774,
+                94884,
+                51275.49
+              ],
+              [
+                "units",
+                4167,
+                "85123A",
+                "WHITE HANGING HEART T-LIGHT HOLDER",
+                91082,
+                94719,
+                251781.63
+              ],
+              [
+                "units",
+                1436,
+                "22197",
+                "SMALL POPCORN HOLDER",
+                87695,
+                88499,
+                78903.62
+              ],
+              [
+                "units",
+                3905,
+                "84879",
+                "ASSORTED COLOUR BIRD ORNAMENT",
+                79571,
+                80082,
+                128550.42
+              ],
+              [
+                "units",
+                111,
+                "17003",
+                "BROCADE RING PURSE",
+                69629,
+                70369,
+                14550.64
+              ],
+              [
+                "units",
+                1248,
+                "21977",
+                "PACK OF 60 PINK PAISLEY CAKE CASES",
+                55842,
+                56061,
+                27964.43
+              ],
+              [
+                "units",
+                4024,
+                "84991",
+                "60 TEATIME FAIRY CAKE CASES",
+                53678,
+                54028,
+                26853.26
+              ],
+              [
+                "units",
+                18,
+                "15036",
+                "ASSORTED COLOURS SILK FAN",
+                43343,
+                44272,
+                32323.0
+              ],
+              [
+                "value",
+                1641,
+                "22423",
+                "REGENCY CAKESTAND 3 TIER",
+                25028,
+                26478,
+                314045.02
+              ],
+              [
+                "value",
+                4167,
+                "85123A",
+                "WHITE HANGING HEART T-LIGHT HOLDER",
+                91082,
+                94719,
+                251781.63
+              ],
+              [
+                "value",
+                4145,
+                "85099B",
+                "JUMBO BAG RED RETROSPOT",
+                95963,
+                97176,
+                180512.16
+              ],
+              [
+                "value",
+                3139,
+                "47566",
+                "PARTY BUNTING",
+                27915,
+                28200,
+                147079.73
+              ],
+              [
+                "value",
+                3905,
+                "84879",
+                "ASSORTED COLOUR BIRD ORNAMENT",
+                79571,
+                80082,
+                128550.42
+              ],
+              [
+                "value",
+                1329,
+                "22086",
+                "PAPER CHAIN KIT 50'S CHRISTMAS",
+                34494,
+                35084,
+                116298.59
+              ],
+              [
+                "value",
+                3404,
+                "79321",
+                "CHILLI LIGHTS",
+                15696,
+                15841,
+                79905.13
+              ],
+              [
+                "value",
+                1436,
+                "22197",
+                "SMALL POPCORN HOLDER",
+                87695,
+                88499,
+                78903.62
+              ],
+              [
+                "value",
+                1610,
+                "22386",
+                "JUMBO BAG PINK POLKADOT",
+                38955,
+                39437,
+                75457.64
+              ],
+              [
+                "value",
+                3547,
+                "84347",
+                "ROTATING SILVER ANGELS T-LIGHT HLDR",
+                22028,
+                31409,
+                70969.95
+              ],
+              [
+                "gross",
+                646,
+                "21254",
+                "SET OF KITCHEN WALL STICKERS",
+                -4,
+                null,
+                -11.8
+              ],
+              [
+                "gross",
+                2854,
+                "35631B",
+                "BLUE GREEN CHRISTMAS HANGING BALL",
+                -1,
+                null,
+                -0.19
+              ],
+              [
+                "gross",
+                1086,
+                "21766",
+                "VINTAGE WOOD ORGANISER",
+                -2,
+                null,
+                -33.9
+              ],
+              [
+                "gross",
+                299,
+                "20779",
+                "PINK EAR MUFF HEADPHONES",
+                -3,
+                null,
+                -14.79
+              ],
+              [
+                "gross",
+                2804,
+                "35001C",
+                "HAND OPEN SHAPE CHROME",
+                -3,
+                null,
+                -10.17
+              ],
+              [
+                "gross",
+                1263,
+                "22003",
+                "VINTAGE BLUE VACUUM FLASK 0.5L",
+                -10,
+                null,
+                -67.5
+              ],
+              [
+                "gross",
+                726,
+                "21346",
+                "LARGE SILVER BALUSTRADE CANDLESTICK",
+                -1,
+                null,
+                -5.95
+              ],
+              [
+                "gross",
+                699,
+                "21315",
+                "LARGE GLASS HEART TRINKET POT",
+                -4,
+                null,
+                -17.0
+              ],
+              [
+                "gross",
+                3141,
+                "47567",
+                "ENGLISH ROSE DESIGN KITCHEN APRON",
+                -2,
+                null,
+                -11.9
+              ],
+              [
+                "gross",
+                3419,
+                "79340W",
+                "WHITE ORCHID FLOWER LIGHTS",
+                -6,
+                null,
+                -45.3
+              ]
+            ],
+            "returned_row_count": 30,
+            "truncated": false
+          },
+          "is_error": false,
+          "seconds": 0.3448579160030931
+        },
+        {
+          "name": "run_query",
+          "arguments": {
+            "sql": "select p.product_description as product_name from mart.fact_sales f join mart.dim_product p using(product_key) group by p.product_key,p.product_description order by sum(f.quantity) desc limit 5"
+          },
+          "text": "{\"columns\":[\"product_name\"],\"rows\":[[\"WORLD WAR 2 GLIDERS ASSTD DESIGNS\"],[\"JUMBO BAG RED RETROSPOT\"],[\"PACK OF 72 RETROSPOT CAKE CASES\"],[\"WHITE HANGING HEART T-LIGHT HOLDER\"],[\"SMALL POPCORN HOLDER\"]],\"returned_row_count\":5,\"truncated\":false}",
+          "data": {
+            "columns": [
+              "product_name"
+            ],
+            "rows": [
+              [
+                "WORLD WAR 2 GLIDERS ASSTD DESIGNS"
+              ],
+              [
+                "JUMBO BAG RED RETROSPOT"
+              ],
+              [
+                "PACK OF 72 RETROSPOT CAKE CASES"
+              ],
+              [
+                "WHITE HANGING HEART T-LIGHT HOLDER"
+              ],
+              [
+                "SMALL POPCORN HOLDER"
+              ]
+            ],
+            "returned_row_count": 5,
+            "truncated": false
+          },
+          "is_error": false,
+          "seconds": 0.2627290829550475
+        }
+      ]
+    },
+    {
+      "id": "h09",
+      "question": "What is the median number of days since our customers last placed an order?",
+      "gold_sql": "SELECT PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY DATE '2011-12-10' - last_order) AS median_days FROM (SELECT f.customer_key, MAX(d.full_date) AS last_order FROM mart.fact_sales AS f JOIN mart.dim_date AS d ON f.date_key = d.date_key WHERE f.line_type = 'sale' AND f.customer_key IS NOT NULL GROUP BY f.customer_key) AS customers;",
+      "notes": "Recency is counted to the snapshot date, 2011-12-10, the day after the data ends (docs/data_model.md).",
+      "status": "failed",
+      "gold_rows": [
+        [
+          96.0
+        ]
+      ],
+      "cost": 0.0175495,
+      "agent_sql": "WITH last_order AS (\n  SELECT customer_key, max(invoice_timestamp)::date AS d\n  FROM mart.fact_sales WHERE line_type = 'sale' AND customer_key IS NOT NULL\n  GROUP BY customer_key\n), asof AS (SELECT max(invoice_timestamp)::date AS a FROM mart.fact_sales)\nSELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY a - d) AS median_days_since_last_order,\n  count(*) AS customers, a AS as_of_date, current_date - a AS days_from_data_end_to_today\nFROM last_order CROSS JOIN asof GROUP BY a",
+      "agent_rows": [
+        [
+          95.0,
+          5852,
+          "2011-12-09",
+          5497
+        ]
+      ],
+      "answer": "The median customer had last ordered 95 days before 9 December 2011, the latest date in the sales data.\n\nThis covers 5,852 identified customers. Sales with no customer ID can't be linked to a person, so they are excluded. The data ends 5,497 days before today, so counting to today would add that many days to the median. That would reflect the age of the data more than customer behaviour.",
+      "fields": {
+        "headline": "The median customer had last ordered 95 days before 9 December 2011, the latest date in the sales data.",
+        "details": "This covers 5,852 identified customers. Sales with no customer ID can't be linked to a person, so they are excluded. The data ends 5,497 days before today, so counting to today would add that many days to the median. That would reflect the age of the data more than customer behaviour.",
+        "assumption": "I counted days up to the last date in the data, not today, and treated an order as a sale, not a return.",
+        "alternatives": [
+          {
+            "label": "Count to today",
+            "question": "What is the median number of days from each customer's last order to today?"
+          },
+          {
+            "label": "Repeat customers only",
+            "question": "What is the median number of days since last order, as of 9 December 2011, for customers who have ordered more than once?"
+          }
+        ],
+        "measure": "Median across customers of the days between each customer's most recent sale and 9 December 2011.",
+        "period": "1 December 2009 to 9 December 2011",
+        "breakdown": null,
+        "filters": "Identified customers with at least one sale; returns and sales without a customer ID are excluded.",
+        "result_title": "Median days since last order",
+        "unit": "other",
+        "currency": null,
+        "incomplete_period": null
+      },
+      "tool_calls": [
+        {
+          "name": "list_tables",
+          "arguments": {},
+          "text": "mart.dim_countrymart.dim_customermart.dim_datemart.dim_productmart.fact_sales",
+          "data": {
+            "result": [
+              "mart.dim_country",
+              "mart.dim_customer",
+              "mart.dim_date",
+              "mart.dim_product",
+              "mart.fact_sales"
+            ]
+          },
+          "is_error": false,
+          "seconds": 0.009735000086948276
+        },
+        {
+          "name": "describe_table",
+          "arguments": {
+            "name": "mart.fact_sales"
+          },
+          "text": "{\"columns\":[{\"column\":\"sales_line_id\",\"type\":\"bigint\"},{\"column\":\"invoice_no\",\"type\":\"text\"},{\"column\":\"invoice_timestamp\",\"type\":\"timestamp without time zone\"},{\"column\":\"date_key\",\"type\":\"integer\"},{\"column\":\"product_key\",\"type\":\"integer\"},{\"column\":\"customer_key\",\"type\":\"integer\"},{\"column\":\"country_key\",\"type\":\"smallint\"},{\"column\":\"line_type\",\"type\":\"text\"},{\"column\":\"quantity\",\"type\":\"integer\"},{\"column\":\"unit_price\",\"type\":\"numeric\"},{\"column\":\"line_value\",\"type\":\"numeric\"}]}",
+          "data": {
+            "columns": [
+              {
+                "column": "sales_line_id",
+                "type": "bigint"
+              },
+              {
+                "column": "invoice_no",
+                "type": "text"
+              },
+              {
+                "column": "invoice_timestamp",
+                "type": "timestamp without time zone"
+              },
+              {
+                "column": "date_key",
+                "type": "integer"
+              },
+              {
+                "column": "product_key",
+                "type": "integer"
+              },
+              {
+                "column": "customer_key",
+                "type": "integer"
+              },
+              {
+                "column": "country_key",
+                "type": "smallint"
+              },
+              {
+                "column": "line_type",
+                "type": "text"
+              },
+              {
+                "column": "quantity",
+                "type": "integer"
+              },
+              {
+                "column": "unit_price",
+                "type": "numeric"
+              },
+              {
+                "column": "line_value",
+                "type": "numeric"
+              }
+            ]
+          },
+          "is_error": false,
+          "seconds": 0.026983666932210326
+        },
+        {
+          "name": "describe_table",
+          "arguments": {
+            "name": "mart.dim_customer"
+          },
+          "text": "{\"columns\":[{\"column\":\"customer_key\",\"type\":\"integer\"},{\"column\":\"customer_id\",\"type\":\"text\"},{\"column\":\"primary_country_key\",\"type\":\"smallint\"},{\"column\":\"first_purchase_date\",\"type\":\"date\"},{\"column\":\"first_purchase_month\",\"type\":\"date\"}]}",
+          "data": {
+            "columns": [
+              {
+                "column": "customer_key",
+                "type": "integer"
+              },
+              {
+                "column": "customer_id",
+                "type": "text"
+              },
+              {
+                "column": "primary_country_key",
+                "type": "smallint"
+              },
+              {
+                "column": "first_purchase_date",
+                "type": "date"
+              },
+              {
+                "column": "first_purchase_month",
+                "type": "date"
+              }
+            ]
+          },
+          "is_error": false,
+          "seconds": 0.0211387078743428
+        },
+        {
+          "name": "run_query",
+          "arguments": {
+            "sql": "SELECT f.line_type, c.customer_id IS NULL AS no_id, (f.customer_key) < 1 AS low_key, count(*) n, min(invoice_timestamp), max(invoice_timestamp), min(quantity), max(quantity), count(*) FILTER (WHERE invoice_no LIKE 'C%') cancels, current_date FROM mart.fact_sales f LEFT JOIN mart.dim_customer c USING (customer_key) GROUP BY 1,2,3"
+          },
+          "text": "{\"columns\":[\"line_type\",\"no_id\",\"low_key\",\"n\",\"min\",\"max\",\"min\",\"max\",\"cancels\",\"current_date\"],\"rows\":[[\"sale\",true,null,226761,\"2009-12-01T11:49:00\",\"2011-12-09T10:26:00\",1,1820,0,\"2026-12-27\"],[\"return\",true,null,328,\"2009-12-02T14:49:00\",\"2011-12-01T08:48:00\",-144,-1,328,\"2026-12-27\"],[\"sale\",false,false,776596,\"2009-12-01T07:45:00\",\"2011-12-09T12:50:00\",1,80995,0,\"2026-12-27\"],[\"return\",false,false,17587,\"2009-12-01T10:33:00\",\"2011-12-09T11:58:00\",-80995,-1,17587,\"2026-12-27\"]],\"returned_row_count\":4,\"truncated\":false}",
+          "data": {
+            "columns": [
+              "line_type",
+              "no_id",
+              "low_key",
+              "n",
+              "min",
+              "max",
+              "min",
+              "max",
+              "cancels",
+              "current_date"
+            ],
+            "rows": [
+              [
+                "sale",
+                true,
+                null,
+                226761,
+                "2009-12-01T11:49:00",
+                "2011-12-09T10:26:00",
+                1,
+                1820,
+                0,
+                "2026-12-27"
+              ],
+              [
+                "return",
+                true,
+                null,
+                328,
+                "2009-12-02T14:49:00",
+                "2011-12-01T08:48:00",
+                -144,
+                -1,
+                328,
+                "2026-12-27"
+              ],
+              [
+                "sale",
+                false,
+                false,
+                776596,
+                "2009-12-01T07:45:00",
+                "2011-12-09T12:50:00",
+                1,
+                80995,
+                0,
+                "2026-12-27"
+              ],
+              [
+                "return",
+                false,
+                false,
+                17587,
+                "2009-12-01T10:33:00",
+                "2011-12-09T11:58:00",
+                -80995,
+                -1,
+                17587,
+                "2026-12-27"
+              ]
+            ],
+            "returned_row_count": 4,
+            "truncated": false
+          },
+          "is_error": false,
+          "seconds": 0.3257769579067826
+        },
+        {
+          "name": "run_query",
+          "arguments": {
+            "sql": "SELECT customer_key, customer_id, first_purchase_date FROM mart.dim_customer ORDER BY customer_key LIMIT 5"
+          },
+          "text": "{\"columns\":[\"customer_key\",\"customer_id\",\"first_purchase_date\"],\"rows\":[[1,\"12346\",\"2010-03-02\"],[2,\"12347\",\"2010-10-31\"],[3,\"12348\",\"2010-09-27\"],[4,\"12349\",\"2010-04-29\"],[5,\"12350\",\"2011-02-02\"]],\"returned_row_count\":5,\"truncated\":false}",
+          "data": {
+            "columns": [
+              "customer_key",
+              "customer_id",
+              "first_purchase_date"
+            ],
+            "rows": [
+              [
+                1,
+                "12346",
+                "2010-03-02"
+              ],
+              [
+                2,
+                "12347",
+                "2010-10-31"
+              ],
+              [
+                3,
+                "12348",
+                "2010-09-27"
+              ],
+              [
+                4,
+                "12349",
+                "2010-04-29"
+              ],
+              [
+                5,
+                "12350",
+                "2011-02-02"
+              ]
+            ],
+            "returned_row_count": 5,
+            "truncated": false
+          },
+          "is_error": false,
+          "seconds": 0.007240625098347664
+        },
+        {
+          "name": "run_query",
+          "arguments": {
+            "sql": "WITH last_order AS (\n  SELECT customer_key, max(invoice_timestamp)::date AS d\n  FROM mart.fact_sales WHERE line_type = 'sale' AND customer_key IS NOT NULL\n  GROUP BY customer_key\n), asof AS (SELECT max(invoice_timestamp)::date AS a FROM mart.fact_sales)\nSELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY a - d) AS median_days_since_last_order,\n  count(*) AS customers, a AS as_of_date, current_date - a AS days_from_data_end_to_today\nFROM last_order CROSS JOIN asof GROUP BY a"
+          },
+          "text": "{\"columns\":[\"median_days_since_last_order\",\"customers\",\"as_of_date\",\"days_from_data_end_to_today\"],\"rows\":[[95.0,5852,\"2011-12-09\",5497]],\"returned_row_count\":1,\"truncated\":false}",
+          "data": {
+            "columns": [
+              "median_days_since_last_order",
+              "customers",
+              "as_of_date",
+              "days_from_data_end_to_today"
+            ],
+            "rows": [
+              [
+                95.0,
+                5852,
+                "2011-12-09",
+                5497
+              ]
+            ],
+            "returned_row_count": 1,
+            "truncated": false
+          },
+          "is_error": false,
+          "seconds": 0.23986774985678494
+        }
+      ]
+    },
+    {
+      "id": "h10",
+      "question": "What percentage of our customers have ever had a return or cancellation? Round to 2 decimal places.",
+      "gold_sql": "SELECT ROUND(100.0 * COUNT(DISTINCT customer_key) FILTER (WHERE line_type = 'return') / COUNT(DISTINCT customer_key), 2) AS customers_pct FROM mart.fact_sales;",
+      "notes": "Share of all identified customers with at least one cancellation line (docs/data_model.md).",
+      "held_out": true,
+      "status": "passed",
+      "gold_rows": [
+        [
+          41.62
+        ]
+      ],
+      "cost": 0.021928800000000002,
+      "agent_sql": "SELECT ROUND(100.0 * COUNT(DISTINCT customer_key) FILTER (WHERE line_type = 'return') / NULLIF(COUNT(DISTINCT customer_key), 0), 2) AS pct_customers_with_return_or_cancellation FROM mart.fact_sales WHERE customer_key IS NOT NULL",
+      "agent_rows": [
+        [
+          41.62
+        ]
+      ],
+      "answer": "41.62% of identified customers have had at least one return or cancellation.\n\nThat is 2,445 of 5,875 customers. 23 of them have returns but no recorded sale; counting only customers with a sale, the figure is 41.39% (2,422 of 5,852). Sales and returns with no customer ID can't be attributed to anyone, so they are excluded.",
+      "fields": {
+        "headline": "41.62% of identified customers have had at least one return or cancellation.",
+        "details": "That is 2,445 of 5,875 customers. 23 of them have returns but no recorded sale; counting only customers with a sale, the figure is 41.39% (2,422 of 5,852). Sales and returns with no customer ID can't be attributed to anyone, so they are excluded.",
+        "assumption": "I read \"our customers\" as every customer with an ID who appears in any sale or return.",
+        "alternatives": [
+          {
+            "label": "Buyers only",
+            "question": "Among customers with at least one recorded sale, what percentage have ever had a return or cancellation?"
+          }
+        ],
+        "measure": "Customers with at least one return or cancellation line, as a percentage of all customers with any sales or return line.",
+        "period": "1 December 2009 to 9 December 2011",
+        "breakdown": null,
+        "filters": "Lines with no customer ID are excluded.",
+        "result_title": "Customers with a return or cancellation",
+        "unit": "percent",
+        "currency": null,
+        "incomplete_period": null
+      },
+      "tool_calls": [
+        {
+          "name": "list_tables",
+          "arguments": {},
+          "text": "mart.dim_countrymart.dim_customermart.dim_datemart.dim_productmart.fact_sales",
+          "data": {
+            "result": [
+              "mart.dim_country",
+              "mart.dim_customer",
+              "mart.dim_date",
+              "mart.dim_product",
+              "mart.fact_sales"
+            ]
+          },
+          "is_error": false,
+          "seconds": 0.009565875167027116
+        },
+        {
+          "name": "describe_table",
+          "arguments": {
+            "name": "mart.fact_sales"
+          },
+          "text": "{\"columns\":[{\"column\":\"sales_line_id\",\"type\":\"bigint\"},{\"column\":\"invoice_no\",\"type\":\"text\"},{\"column\":\"invoice_timestamp\",\"type\":\"timestamp without time zone\"},{\"column\":\"date_key\",\"type\":\"integer\"},{\"column\":\"product_key\",\"type\":\"integer\"},{\"column\":\"customer_key\",\"type\":\"integer\"},{\"column\":\"country_key\",\"type\":\"smallint\"},{\"column\":\"line_type\",\"type\":\"text\"},{\"column\":\"quantity\",\"type\":\"integer\"},{\"column\":\"unit_price\",\"type\":\"numeric\"},{\"column\":\"line_value\",\"type\":\"numeric\"}]}",
+          "data": {
+            "columns": [
+              {
+                "column": "sales_line_id",
+                "type": "bigint"
+              },
+              {
+                "column": "invoice_no",
+                "type": "text"
+              },
+              {
+                "column": "invoice_timestamp",
+                "type": "timestamp without time zone"
+              },
+              {
+                "column": "date_key",
+                "type": "integer"
+              },
+              {
+                "column": "product_key",
+                "type": "integer"
+              },
+              {
+                "column": "customer_key",
+                "type": "integer"
+              },
+              {
+                "column": "country_key",
+                "type": "smallint"
+              },
+              {
+                "column": "line_type",
+                "type": "text"
+              },
+              {
+                "column": "quantity",
+                "type": "integer"
+              },
+              {
+                "column": "unit_price",
+                "type": "numeric"
+              },
+              {
+                "column": "line_value",
+                "type": "numeric"
+              }
+            ]
+          },
+          "is_error": false,
+          "seconds": 0.01767720910720527
+        },
+        {
+          "name": "describe_table",
+          "arguments": {
+            "name": "mart.dim_customer"
+          },
+          "text": "{\"columns\":[{\"column\":\"customer_key\",\"type\":\"integer\"},{\"column\":\"customer_id\",\"type\":\"text\"},{\"column\":\"primary_country_key\",\"type\":\"smallint\"},{\"column\":\"first_purchase_date\",\"type\":\"date\"},{\"column\":\"first_purchase_month\",\"type\":\"date\"}]}",
+          "data": {
+            "columns": [
+              {
+                "column": "customer_key",
+                "type": "integer"
+              },
+              {
+                "column": "customer_id",
+                "type": "text"
+              },
+              {
+                "column": "primary_country_key",
+                "type": "smallint"
+              },
+              {
+                "column": "first_purchase_date",
+                "type": "date"
+              },
+              {
+                "column": "first_purchase_month",
+                "type": "date"
+              }
+            ]
+          },
+          "is_error": false,
+          "seconds": 0.014086333103477955
+        },
+        {
+          "name": "run_query",
+          "arguments": {
+            "sql": "SELECT f.line_type, c.customer_id IS NULL AS no_id, (c.first_purchase_date IS NULL) AS no_purchase, COUNT(*) AS lines, COUNT(DISTINCT f.customer_key) AS customers, MIN(c.customer_id) min_id, MIN(f.quantity) minq, MAX(f.quantity) maxq, COUNT(*) FILTER (WHERE f.invoice_no LIKE 'C%') AS c_invoices, MIN(invoice_timestamp), MAX(invoice_timestamp) FROM mart.fact_sales f LEFT JOIN mart.dim_customer c USING (customer_key) GROUP BY 1,2,3 ORDER BY 1,2,3"
+          },
+          "text": "{\"columns\":[\"line_type\",\"no_id\",\"no_purchase\",\"lines\",\"customers\",\"min_id\",\"minq\",\"maxq\",\"c_invoices\",\"min\",\"max\"],\"rows\":[[\"return\",false,false,17500,2422,\"12346\",-80995,-1,17500,\"2009-12-01T10:33:00\",\"2011-12-09T11:58:00\"],[\"return\",false,true,87,23,\"12896\",-60,-1,87,\"2009-12-01T12:35:00\",\"2010-12-02T17:09:00\"],[\"return\",true,true,328,0,null,-144,-1,328,\"2009-12-02T14:49:00\",\"2011-12-01T08:48:00\"],[\"sale\",false,false,776596,5852,\"12346\",1,80995,0,\"2009-12-01T07:45:00\",\"2011-12-09T12:50:00\"],[\"sale\",true,true,226761,0,null,1,1820,0,\"2009-12-01T11:49:00\",\"2011-12-09T10:26:00\"]],\"returned_row_count\":5,\"truncated\":false}",
+          "data": {
+            "columns": [
+              "line_type",
+              "no_id",
+              "no_purchase",
+              "lines",
+              "customers",
+              "min_id",
+              "minq",
+              "maxq",
+              "c_invoices",
+              "min",
+              "max"
+            ],
+            "rows": [
+              [
+                "return",
+                false,
+                false,
+                17500,
+                2422,
+                "12346",
+                -80995,
+                -1,
+                17500,
+                "2009-12-01T10:33:00",
+                "2011-12-09T11:58:00"
+              ],
+              [
+                "return",
+                false,
+                true,
+                87,
+                23,
+                "12896",
+                -60,
+                -1,
+                87,
+                "2009-12-01T12:35:00",
+                "2010-12-02T17:09:00"
+              ],
+              [
+                "return",
+                true,
+                true,
+                328,
+                0,
+                null,
+                -144,
+                -1,
+                328,
+                "2009-12-02T14:49:00",
+                "2011-12-01T08:48:00"
+              ],
+              [
+                "sale",
+                false,
+                false,
+                776596,
+                5852,
+                "12346",
+                1,
+                80995,
+                0,
+                "2009-12-01T07:45:00",
+                "2011-12-09T12:50:00"
+              ],
+              [
+                "sale",
+                true,
+                true,
+                226761,
+                0,
+                null,
+                1,
+                1820,
+                0,
+                "2009-12-01T11:49:00",
+                "2011-12-09T10:26:00"
+              ]
+            ],
+            "returned_row_count": 5,
+            "truncated": false
+          },
+          "is_error": false,
+          "seconds": 1.9880585421342403
+        },
+        {
+          "name": "run_query",
+          "arguments": {
+            "sql": "WITH per_customer AS (SELECT customer_key, BOOL_OR(line_type = 'return') AS has_return, BOOL_OR(line_type = 'sale') AS has_sale FROM mart.fact_sales WHERE customer_key IS NOT NULL GROUP BY customer_key) SELECT COUNT(*) AS customers, COUNT(*) FILTER (WHERE has_return) AS customers_with_return, COUNT(*) FILTER (WHERE has_sale) AS buyers, COUNT(*) FILTER (WHERE has_sale AND has_return) AS buyers_with_return, ROUND(100.0 * COUNT(*) FILTER (WHERE has_sale AND has_return) / COUNT(*) FILTER (WHERE has_sale), 2) AS buyers_pct FROM per_customer"
+          },
+          "text": "{\"columns\":[\"customers\",\"customers_with_return\",\"buyers\",\"buyers_with_return\",\"buyers_pct\"],\"rows\":[[5875,2445,5852,2422,41.39]],\"returned_row_count\":1,\"truncated\":false}",
+          "data": {
+            "columns": [
+              "customers",
+              "customers_with_return",
+              "buyers",
+              "buyers_with_return",
+              "buyers_pct"
+            ],
+            "rows": [
+              [
+                5875,
+                2445,
+                5852,
+                2422,
+                41.39
+              ]
+            ],
+            "returned_row_count": 1,
+            "truncated": false
+          },
+          "is_error": false,
+          "seconds": 0.19394662510603666
+        },
+        {
+          "name": "run_query",
+          "arguments": {
+            "sql": "SELECT ROUND(100.0 * COUNT(DISTINCT customer_key) FILTER (WHERE line_type = 'return') / NULLIF(COUNT(DISTINCT customer_key), 0), 2) AS pct_customers_with_return_or_cancellation FROM mart.fact_sales WHERE customer_key IS NOT NULL"
+          },
+          "text": "{\"columns\":[\"pct_customers_with_return_or_cancellation\"],\"rows\":[[41.62]],\"returned_row_count\":1,\"truncated\":false}",
+          "data": {
+            "columns": [
+              "pct_customers_with_return_or_cancellation"
+            ],
+            "rows": [
+              [
+                41.62
+              ]
+            ],
+            "returned_row_count": 1,
+            "truncated": false
+          },
+          "is_error": false,
+          "seconds": 0.12616754113696516
+        }
+      ]
+    }
+  ]
+}

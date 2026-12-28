@@ -1,0 +1,2346 @@
+{
+  "started": "2026-12-27T18:29:38",
+  "dataset": "retail_uk",
+  "questions_file": "evals/questions_manager.jsonl",
+  "context_file": "contexts/retail_uk.md",
+  "model": "claude-sonnet-5-6",
+  "instructions": "You answer business questions by querying a PostgreSQL data warehouse with the tools provided. The person asking knows the business but not SQL.\n\n- Look up the tables and columns you need before writing SQL. Don't guess names.\n- Take every number in your answer from a query result. If you couldn't get the data, say so. Never invent results.\n- Explore and check what you need first. Then make your last query return exactly what was asked for, with no extra rows or columns, and run nothing after it.\n- If the question is ambiguous, choose a sensible default, state it, and offer one or two alternatives. Don't ask follow-up questions.\n- If the data doesn't cover the question, say so. Don't forecast or extrapolate.\n- Never present truncated results as complete.\n- A follow-up question may rely on the earlier questions and answers.\n- Use plain business language. The person sees the rows of your last query next to your answer, so don't list them again.\n",
+  "records": [
+    {
+      "id": "h01",
+      "question": "What was our average order value in 2011? Round to 2 decimal places.",
+      "gold_sql": "SELECT ROUND(SUM(f.line_value) / COUNT(DISTINCT f.invoice_no), 2) AS average_order_value FROM mart.fact_sales AS f JOIN mart.dim_date AS d ON f.date_key = d.date_key WHERE f.line_type = 'sale' AND d.year = 2011;",
+      "notes": "Average order value is gross sales / orders, so returns are not subtracted (docs/data_model.md).",
+      "status": "passed",
+      "gold_rows": [
+        [
+          519.76
+        ]
+      ],
+      "cost": 0.0113574,
+      "agent_sql": "SELECT ROUND(SUM(f.line_value) / COUNT(DISTINCT f.invoice_no), 2) AS average_order_value_gbp FROM mart.fact_sales f JOIN mart.dim_date d USING (date_key) WHERE d.year = 2011 AND f.line_type = 'sale'",
+      "agent_rows": [
+        [
+          519.76
+        ]
+      ],
+      "answer": "Your average order value in 2011 was £519.76.\n\nThis is £9,471,580.96 in gross sales across 18,223 orders. The 2011 data runs only to 9 December, so the rest of December is missing.",
+      "fields": {
+        "headline": "Your average order value in 2011 was £519.76.",
+        "details": "This is £9,471,580.96 in gross sales across 18,223 orders. The 2011 data runs only to 9 December, so the rest of December is missing.",
+        "assumption": null,
+        "alternatives": [],
+        "measure": "Average order value: gross sales divided by the number of distinct orders (invoices with sale lines).",
+        "period": "2011, with sales data from 4 January to 9 December 2011",
+        "breakdown": null,
+        "filters": "Sale lines only; returns and cancellations are not deducted. Orders without an identified customer are included.",
+        "result_title": "Average order value, 2011",
+        "unit": "currency",
+        "currency": "GBP",
+        "incomplete_period": null
+      },
+      "tool_calls": [
+        {
+          "name": "list_tables",
+          "arguments": {},
+          "text": "mart.dim_countrymart.dim_customermart.dim_datemart.dim_productmart.fact_sales",
+          "data": {
+            "result": [
+              "mart.dim_country",
+              "mart.dim_customer",
+              "mart.dim_date",
+              "mart.dim_product",
+              "mart.fact_sales"
+            ]
+          },
+          "is_error": false,
+          "seconds": 0.01353612495586276
+        },
+        {
+          "name": "describe_table",
+          "arguments": {
+            "name": "mart.fact_sales"
+          },
+          "text": "{\"columns\":[{\"column\":\"sales_line_id\",\"type\":\"bigint\"},{\"column\":\"invoice_no\",\"type\":\"text\"},{\"column\":\"invoice_timestamp\",\"type\":\"timestamp without time zone\"},{\"column\":\"date_key\",\"type\":\"integer\"},{\"column\":\"product_key\",\"type\":\"integer\"},{\"column\":\"customer_key\",\"type\":\"integer\"},{\"column\":\"country_key\",\"type\":\"smallint\"},{\"column\":\"line_type\",\"type\":\"text\"},{\"column\":\"quantity\",\"type\":\"integer\"},{\"column\":\"unit_price\",\"type\":\"numeric\"},{\"column\":\"line_value\",\"type\":\"numeric\"}],\"notes\":\"One row per product line on an invoice, not one row per order.\\n\\n- `line_type` is `sale` or `return`. Return lines have negative quantities and values.\\n- Return lines come from cancellation invoices. The data doesn't show whether goods were cancelled before dispatch or sent back, so call them \\\"returns and cancellations\\\".\\n- `customer_key` is empty on 22% of lines. Keep those lines for sales, order and product metrics. Customer metrics cover identified customers only, who account for 86.9% of gross sales.\\n- `country_key` is the country on the invoice. Use it for sales by country.\\n- Values are in GBP. There is no cost, profit or inventory data.\\n\\nMetric definitions:\\n\\n- Gross sales: sum of `line_value` on sale lines.\\n- Net sales: sum of `line_value` on all lines. Rankings of products, countries and customers use net sales, so that large orders that were later reversed cancel out.\\n- Orders: distinct `invoice_no` on sale lines.\\n- Average order value: gross sales / orders.\\n- Units sold: sum of `quantity` on sale lines.\\n- Return and cancellation rate: value of returns and cancellations / gross sales.\\n- Customers: distinct `customer_key` on sale lines.\\n- Customers with a cancellation: share of all identified customers with at least one return line.\\n- Month-over-month growth: change in net sales from the previous month.\\n- Year-over-year growth: net sales for December 2010 to November 2011 against December 2009 to November 2010, the two complete 12-month periods.\\n- International share: net sales outside the United Kingdom / total net sales.\\n- Repeat purchase rate: customers with 2 or more orders / customers with at least 1 order.\\n- Recency: days from a customer's last order to 2011-12-10, the day after the data ends.\\n- Sales concentration: share of net sales from the top 10% or 20% of customers, or the top 20% of products.\"}",
+          "data": {
+            "columns": [
+              {
+                "column": "sales_line_id",
+                "type": "bigint"
+              },
+              {
+                "column": "invoice_no",
+                "type": "text"
+              },
+              {
+                "column": "invoice_timestamp",
+                "type": "timestamp without time zone"
+              },
+              {
+                "column": "date_key",
+                "type": "integer"
+              },
+              {
+                "column": "product_key",
+                "type": "integer"
+              },
+              {
+                "column": "customer_key",
+                "type": "integer"
+              },
+              {
+                "column": "country_key",
+                "type": "smallint"
+              },
+              {
+                "column": "line_type",
+                "type": "text"
+              },
+              {
+                "column": "quantity",
+                "type": "integer"
+              },
+              {
+                "column": "unit_price",
+                "type": "numeric"
+              },
+              {
+                "column": "line_value",
+                "type": "numeric"
+              }
+            ],
+            "notes": "One row per product line on an invoice, not one row per order.\n\n- `line_type` is `sale` or `return`. Return lines have negative quantities and values.\n- Return lines come from cancellation invoices. The data doesn't show whether goods were cancelled before dispatch or sent back, so call them \"returns and cancellations\".\n- `customer_key` is empty on 22% of lines. Keep those lines for sales, order and product metrics. Customer metrics cover identified customers only, who account for 86.9% of gross sales.\n- `country_key` is the country on the invoice. Use it for sales by country.\n- Values are in GBP. There is no cost, profit or inventory data.\n\nMetric definitions:\n\n- Gross sales: sum of `line_value` on sale lines.\n- Net sales: sum of `line_value` on all lines. Rankings of products, countries and customers use net sales, so that large orders that were later reversed cancel out.\n- Orders: distinct `invoice_no` on sale lines.\n- Average order value: gross sales / orders.\n- Units sold: sum of `quantity` on sale lines.\n- Return and cancellation rate: value of returns and cancellations / gross sales.\n- Customers: distinct `customer_key` on sale lines.\n- Customers with a cancellation: share of all identified customers with at least one return line.\n- Month-over-month growth: change in net sales from the previous month.\n- Year-over-year growth: net sales for December 2010 to November 2011 against December 2009 to November 2010, the two complete 12-month periods.\n- International share: net sales outside the United Kingdom / total net sales.\n- Repeat purchase rate: customers with 2 or more orders / customers with at least 1 order.\n- Recency: days from a customer's last order to 2011-12-10, the day after the data ends.\n- Sales concentration: share of net sales from the top 10% or 20% of customers, or the top 20% of products."
+          },
+          "is_error": false,
+          "seconds": 0.014817083021625876
+        },
+        {
+          "name": "describe_table",
+          "arguments": {
+            "name": "mart.dim_date"
+          },
+          "text": "{\"columns\":[{\"column\":\"date_key\",\"type\":\"integer\"},{\"column\":\"full_date\",\"type\":\"date\"},{\"column\":\"year\",\"type\":\"smallint\"},{\"column\":\"quarter\",\"type\":\"smallint\"},{\"column\":\"quarter_label\",\"type\":\"text\"},{\"column\":\"month_number\",\"type\":\"smallint\"},{\"column\":\"month_name\",\"type\":\"text\"},{\"column\":\"month_start\",\"type\":\"date\"},{\"column\":\"year_month\",\"type\":\"text\"},{\"column\":\"iso_week\",\"type\":\"smallint\"},{\"column\":\"day_of_week\",\"type\":\"smallint\"},{\"column\":\"day_name\",\"type\":\"text\"},{\"column\":\"is_weekend\",\"type\":\"boolean\"},{\"column\":\"is_partial_month\",\"type\":\"boolean\"}],\"notes\":\"One row per calendar day from 2009-12-01 to 2011-12-31.\\n\\n- Sales run from 2009-12-01 to 2011-12-09, so December 2011 has only 9 days of data. It is marked `is_partial_month`. Exclude it from monthly trends and growth comparisons.\\n- If a question names its own period, such as 2010 or 2011, use all the data in that period and mention the missing days.\"}",
+          "data": {
+            "columns": [
+              {
+                "column": "date_key",
+                "type": "integer"
+              },
+              {
+                "column": "full_date",
+                "type": "date"
+              },
+              {
+                "column": "year",
+                "type": "smallint"
+              },
+              {
+                "column": "quarter",
+                "type": "smallint"
+              },
+              {
+                "column": "quarter_label",
+                "type": "text"
+              },
+              {
+                "column": "month_number",
+                "type": "smallint"
+              },
+              {
+                "column": "month_name",
+                "type": "text"
+              },
+              {
+                "column": "month_start",
+                "type": "date"
+              },
+              {
+                "column": "year_month",
+                "type": "text"
+              },
+              {
+                "column": "iso_week",
+                "type": "smallint"
+              },
+              {
+                "column": "day_of_week",
+                "type": "smallint"
+              },
+              {
+                "column": "day_name",
+                "type": "text"
+              },
+              {
+                "column": "is_weekend",
+                "type": "boolean"
+              },
+              {
+                "column": "is_partial_month",
+                "type": "boolean"
+              }
+            ],
+            "notes": "One row per calendar day from 2009-12-01 to 2011-12-31.\n\n- Sales run from 2009-12-01 to 2011-12-09, so December 2011 has only 9 days of data. It is marked `is_partial_month`. Exclude it from monthly trends and growth comparisons.\n- If a question names its own period, such as 2010 or 2011, use all the data in that period and mention the missing days."
+          },
+          "is_error": false,
+          "seconds": 0.013307957910001278
+        },
+        {
+          "name": "run_query",
+          "arguments": {
+            "sql": "SELECT ROUND(SUM(f.line_value) / COUNT(DISTINCT f.invoice_no), 2) AS average_order_value_gbp, ROUND(SUM(f.line_value),2) AS gross_sales_gbp, COUNT(DISTINCT f.invoice_no) AS orders, MIN(d.full_date) AS first_date, MAX(d.full_date) AS last_date FROM mart.fact_sales f JOIN mart.dim_date d USING (date_key) WHERE d.year = 2011 AND f.line_type = 'sale'"
+          },
+          "text": "{\"columns\":[\"average_order_value_gbp\",\"gross_sales_gbp\",\"orders\",\"first_date\",\"last_date\"],\"rows\":[[519.76,9471580.96,18223,\"2011-01-04\",\"2011-12-09\"]],\"returned_row_count\":1,\"truncated\":false}",
+          "data": {
+            "columns": [
+              "average_order_value_gbp",
+              "gross_sales_gbp",
+              "orders",
+              "first_date",
+              "last_date"
+            ],
+            "rows": [
+              [
+                519.76,
+                9471580.96,
+                18223,
+                "2011-01-04",
+                "2011-12-09"
+              ]
+            ],
+            "returned_row_count": 1,
+            "truncated": false
+          },
+          "is_error": false,
+          "seconds": 0.4109838749282062
+        },
+        {
+          "name": "run_query",
+          "arguments": {
+            "sql": "SELECT ROUND(SUM(f.line_value) / COUNT(DISTINCT f.invoice_no), 2) AS average_order_value_gbp FROM mart.fact_sales f JOIN mart.dim_date d USING (date_key) WHERE d.year = 2011 AND f.line_type = 'sale'"
+          },
+          "text": "{\"columns\":[\"average_order_value_gbp\"],\"rows\":[[519.76]],\"returned_row_count\":1,\"truncated\":false}",
+          "data": {
+            "columns": [
+              "average_order_value_gbp"
+            ],
+            "rows": [
+              [
+                519.76
+              ]
+            ],
+            "returned_row_count": 1,
+            "truncated": false
+          },
+          "is_error": false,
+          "seconds": 0.3116608748678118
+        }
+      ]
+    },
+    {
+      "id": "h02",
+      "question": "How many units did we sell in 2011?",
+      "gold_sql": "SELECT SUM(f.quantity) AS units_sold FROM mart.fact_sales AS f JOIN mart.dim_date AS d ON f.date_key = d.date_key WHERE f.line_type = 'sale' AND d.year = 2011;",
+      "notes": "Units sold counts sale lines only (docs/data_model.md).",
+      "held_out": true,
+      "status": "passed",
+      "gold_rows": [
+        [
+          5203858
+        ]
+      ],
+      "cost": 0.0164632,
+      "agent_sql": "SELECT sum(f.quantity) AS units_sold FROM mart.fact_sales f JOIN mart.dim_date d USING(date_key) WHERE d.year=2011 AND f.line_type='sale'",
+      "agent_rows": [
+        [
+          5203858
+        ]
+      ],
+      "answer": "We sold 5,203,858 units in 2011, using data through 9 December 2011.\n\nTwo very large orders (80,995 and 74,215 units) were fully reversed but still count here, adding 155,210 units. After all returns and cancellations (254,040 units), net units were 4,949,818. The rest of December is missing.",
+      "fields": {
+        "headline": "We sold 5,203,858 units in 2011, using data through 9 December 2011.",
+        "details": "Two very large orders (80,995 and 74,215 units) were fully reversed but still count here, adding 155,210 units. After all returns and cancellations (254,040 units), net units were 4,949,818. The rest of December is missing.",
+        "assumption": "I read \"units sold\" as quantities on sales lines, before deducting returns and cancellations.",
+        "alternatives": [
+          {
+            "label": "Net of returns",
+            "question": "How many units did we sell in 2011 after deducting returns and cancellations?"
+          }
+        ],
+        "measure": "Units sold: total quantity on sale lines.",
+        "period": "1 January to 9 December 2011",
+        "breakdown": null,
+        "filters": "Sale lines only; returns and cancellations are not deducted.",
+        "result_title": "Units sold in 2011",
+        "unit": "count",
+        "currency": null,
+        "incomplete_period": null
+      },
+      "tool_calls": [
+        {
+          "name": "list_tables",
+          "arguments": {},
+          "text": "mart.dim_countrymart.dim_customermart.dim_datemart.dim_productmart.fact_sales",
+          "data": {
+            "result": [
+              "mart.dim_country",
+              "mart.dim_customer",
+              "mart.dim_date",
+              "mart.dim_product",
+              "mart.fact_sales"
+            ]
+          },
+          "is_error": false,
+          "seconds": 0.013935541966930032
+        },
+        {
+          "name": "describe_table",
+          "arguments": {
+            "name": "mart.fact_sales"
+          },
+          "text": "{\"columns\":[{\"column\":\"sales_line_id\",\"type\":\"bigint\"},{\"column\":\"invoice_no\",\"type\":\"text\"},{\"column\":\"invoice_timestamp\",\"type\":\"timestamp without time zone\"},{\"column\":\"date_key\",\"type\":\"integer\"},{\"column\":\"product_key\",\"type\":\"integer\"},{\"column\":\"customer_key\",\"type\":\"integer\"},{\"column\":\"country_key\",\"type\":\"smallint\"},{\"column\":\"line_type\",\"type\":\"text\"},{\"column\":\"quantity\",\"type\":\"integer\"},{\"column\":\"unit_price\",\"type\":\"numeric\"},{\"column\":\"line_value\",\"type\":\"numeric\"}],\"notes\":\"One row per product line on an invoice, not one row per order.\\n\\n- `line_type` is `sale` or `return`. Return lines have negative quantities and values.\\n- Return lines come from cancellation invoices. The data doesn't show whether goods were cancelled before dispatch or sent back, so call them \\\"returns and cancellations\\\".\\n- `customer_key` is empty on 22% of lines. Keep those lines for sales, order and product metrics. Customer metrics cover identified customers only, who account for 86.9% of gross sales.\\n- `country_key` is the country on the invoice. Use it for sales by country.\\n- Values are in GBP. There is no cost, profit or inventory data.\\n\\nMetric definitions:\\n\\n- Gross sales: sum of `line_value` on sale lines.\\n- Net sales: sum of `line_value` on all lines. Rankings of products, countries and customers use net sales, so that large orders that were later reversed cancel out.\\n- Orders: distinct `invoice_no` on sale lines.\\n- Average order value: gross sales / orders.\\n- Units sold: sum of `quantity` on sale lines.\\n- Return and cancellation rate: value of returns and cancellations / gross sales.\\n- Customers: distinct `customer_key` on sale lines.\\n- Customers with a cancellation: share of all identified customers with at least one return line.\\n- Month-over-month growth: change in net sales from the previous month.\\n- Year-over-year growth: net sales for December 2010 to November 2011 against December 2009 to November 2010, the two complete 12-month periods.\\n- International share: net sales outside the United Kingdom / total net sales.\\n- Repeat purchase rate: customers with 2 or more orders / customers with at least 1 order.\\n- Recency: days from a customer's last order to 2011-12-10, the day after the data ends.\\n- Sales concentration: share of net sales from the top 10% or 20% of customers, or the top 20% of products.\"}",
+          "data": {
+            "columns": [
+              {
+                "column": "sales_line_id",
+                "type": "bigint"
+              },
+              {
+                "column": "invoice_no",
+                "type": "text"
+              },
+              {
+                "column": "invoice_timestamp",
+                "type": "timestamp without time zone"
+              },
+              {
+                "column": "date_key",
+                "type": "integer"
+              },
+              {
+                "column": "product_key",
+                "type": "integer"
+              },
+              {
+                "column": "customer_key",
+                "type": "integer"
+              },
+              {
+                "column": "country_key",
+                "type": "smallint"
+              },
+              {
+                "column": "line_type",
+                "type": "text"
+              },
+              {
+                "column": "quantity",
+                "type": "integer"
+              },
+              {
+                "column": "unit_price",
+                "type": "numeric"
+              },
+              {
+                "column": "line_value",
+                "type": "numeric"
+              }
+            ],
+            "notes": "One row per product line on an invoice, not one row per order.\n\n- `line_type` is `sale` or `return`. Return lines have negative quantities and values.\n- Return lines come from cancellation invoices. The data doesn't show whether goods were cancelled before dispatch or sent back, so call them \"returns and cancellations\".\n- `customer_key` is empty on 22% of lines. Keep those lines for sales, order and product metrics. Customer metrics cover identified customers only, who account for 86.9% of gross sales.\n- `country_key` is the country on the invoice. Use it for sales by country.\n- Values are in GBP. There is no cost, profit or inventory data.\n\nMetric definitions:\n\n- Gross sales: sum of `line_value` on sale lines.\n- Net sales: sum of `line_value` on all lines. Rankings of products, countries and customers use net sales, so that large orders that were later reversed cancel out.\n- Orders: distinct `invoice_no` on sale lines.\n- Average order value: gross sales / orders.\n- Units sold: sum of `quantity` on sale lines.\n- Return and cancellation rate: value of returns and cancellations / gross sales.\n- Customers: distinct `customer_key` on sale lines.\n- Customers with a cancellation: share of all identified customers with at least one return line.\n- Month-over-month growth: change in net sales from the previous month.\n- Year-over-year growth: net sales for December 2010 to November 2011 against December 2009 to November 2010, the two complete 12-month periods.\n- International share: net sales outside the United Kingdom / total net sales.\n- Repeat purchase rate: customers with 2 or more orders / customers with at least 1 order.\n- Recency: days from a customer's last order to 2011-12-10, the day after the data ends.\n- Sales concentration: share of net sales from the top 10% or 20% of customers, or the top 20% of products."
+          },
+          "is_error": false,
+          "seconds": 0.019446416990831494
+        },
+        {
+          "name": "describe_table",
+          "arguments": {
+            "name": "mart.dim_date"
+          },
+          "text": "{\"columns\":[{\"column\":\"date_key\",\"type\":\"integer\"},{\"column\":\"full_date\",\"type\":\"date\"},{\"column\":\"year\",\"type\":\"smallint\"},{\"column\":\"quarter\",\"type\":\"smallint\"},{\"column\":\"quarter_label\",\"type\":\"text\"},{\"column\":\"month_number\",\"type\":\"smallint\"},{\"column\":\"month_name\",\"type\":\"text\"},{\"column\":\"month_start\",\"type\":\"date\"},{\"column\":\"year_month\",\"type\":\"text\"},{\"column\":\"iso_week\",\"type\":\"smallint\"},{\"column\":\"day_of_week\",\"type\":\"smallint\"},{\"column\":\"day_name\",\"type\":\"text\"},{\"column\":\"is_weekend\",\"type\":\"boolean\"},{\"column\":\"is_partial_month\",\"type\":\"boolean\"}],\"notes\":\"One row per calendar day from 2009-12-01 to 2011-12-31.\\n\\n- Sales run from 2009-12-01 to 2011-12-09, so December 2011 has only 9 days of data. It is marked `is_partial_month`. Exclude it from monthly trends and growth comparisons.\\n- If a question names its own period, such as 2010 or 2011, use all the data in that period and mention the missing days.\"}",
+          "data": {
+            "columns": [
+              {
+                "column": "date_key",
+                "type": "integer"
+              },
+              {
+                "column": "full_date",
+                "type": "date"
+              },
+              {
+                "column": "year",
+                "type": "smallint"
+              },
+              {
+                "column": "quarter",
+                "type": "smallint"
+              },
+              {
+                "column": "quarter_label",
+                "type": "text"
+              },
+              {
+                "column": "month_number",
+                "type": "smallint"
+              },
+              {
+                "column": "month_name",
+                "type": "text"
+              },
+              {
+                "column": "month_start",
+                "type": "date"
+              },
+              {
+                "column": "year_month",
+                "type": "text"
+              },
+              {
+                "column": "iso_week",
+                "type": "smallint"
+              },
+              {
+                "column": "day_of_week",
+                "type": "smallint"
+              },
+              {
+                "column": "day_name",
+                "type": "text"
+              },
+              {
+                "column": "is_weekend",
+                "type": "boolean"
+              },
+              {
+                "column": "is_partial_month",
+                "type": "boolean"
+              }
+            ],
+            "notes": "One row per calendar day from 2009-12-01 to 2011-12-31.\n\n- Sales run from 2009-12-01 to 2011-12-09, so December 2011 has only 9 days of data. It is marked `is_partial_month`. Exclude it from monthly trends and growth comparisons.\n- If a question names its own period, such as 2010 or 2011, use all the data in that period and mention the missing days."
+          },
+          "is_error": false,
+          "seconds": 0.028708541067317128
+        },
+        {
+          "name": "describe_table",
+          "arguments": {
+            "name": "mart.dim_product"
+          },
+          "text": "{\"columns\":[{\"column\":\"product_key\",\"type\":\"integer\"},{\"column\":\"stock_code\",\"type\":\"text\"},{\"column\":\"product_description\",\"type\":\"text\"}],\"notes\":\"One row per product. There is no product category. Any grouping based on descriptions is your own, so say so.\"}",
+          "data": {
+            "columns": [
+              {
+                "column": "product_key",
+                "type": "integer"
+              },
+              {
+                "column": "stock_code",
+                "type": "text"
+              },
+              {
+                "column": "product_description",
+                "type": "text"
+              }
+            ],
+            "notes": "One row per product. There is no product category. Any grouping based on descriptions is your own, so say so."
+          },
+          "is_error": false,
+          "seconds": 0.01283920812420547
+        },
+        {
+          "name": "run_query",
+          "arguments": {
+            "sql": "SELECT p.stock_code, p.product_description, f.line_type, f.quantity, f.invoice_no, d.full_date FROM mart.fact_sales f JOIN mart.dim_date d USING(date_key) JOIN mart.dim_product p USING(product_key) WHERE d.year=2011 AND abs(f.quantity)>=10000 ORDER BY abs(f.quantity) DESC"
+          },
+          "text": "{\"columns\":[\"stock_code\",\"product_description\",\"line_type\",\"quantity\",\"invoice_no\",\"full_date\"],\"rows\":[[\"23843\",\"PAPER CRAFT , LITTLE BIRDIE\",\"sale\",80995,\"581483\",\"2011-12-09\"],[\"23843\",\"PAPER CRAFT , LITTLE BIRDIE\",\"return\",-80995,\"C581484\",\"2011-12-09\"],[\"23166\",\"MEDIUM CERAMIC TOP STORAGE JAR\",\"sale\",74215,\"541431\",\"2011-01-18\"],[\"23166\",\"MEDIUM CERAMIC TOP STORAGE JAR\",\"return\",-74215,\"C541433\",\"2011-01-18\"]],\"returned_row_count\":4,\"truncated\":false}",
+          "data": {
+            "columns": [
+              "stock_code",
+              "product_description",
+              "line_type",
+              "quantity",
+              "invoice_no",
+              "full_date"
+            ],
+            "rows": [
+              [
+                "23843",
+                "PAPER CRAFT , LITTLE BIRDIE",
+                "sale",
+                80995,
+                "581483",
+                "2011-12-09"
+              ],
+              [
+                "23843",
+                "PAPER CRAFT , LITTLE BIRDIE",
+                "return",
+                -80995,
+                "C581484",
+                "2011-12-09"
+              ],
+              [
+                "23166",
+                "MEDIUM CERAMIC TOP STORAGE JAR",
+                "sale",
+                74215,
+                "541431",
+                "2011-01-18"
+              ],
+              [
+                "23166",
+                "MEDIUM CERAMIC TOP STORAGE JAR",
+                "return",
+                -74215,
+                "C541433",
+                "2011-01-18"
+              ]
+            ],
+            "returned_row_count": 4,
+            "truncated": false
+          },
+          "is_error": false,
+          "seconds": 0.12190295802429318
+        },
+        {
+          "name": "run_query",
+          "arguments": {
+            "sql": "SELECT sum(f.quantity) FILTER (WHERE line_type='sale') sold, -sum(f.quantity) FILTER (WHERE line_type='return') returned, sum(f.quantity) net, sum(f.quantity) FILTER (WHERE line_type='sale' AND p.stock_code !~ '^[0-9]{5}') nonstandard_code_units, max(d.full_date) last_day FROM mart.fact_sales f JOIN mart.dim_date d USING(date_key) JOIN mart.dim_product p USING(product_key) WHERE d.year=2011"
+          },
+          "text": "{\"columns\":[\"sold\",\"returned\",\"net\",\"nonstandard_code_units\",\"last_day\"],\"rows\":[[5203858,254040,4949818,101,\"2011-12-09\"]],\"returned_row_count\":1,\"truncated\":false}",
+          "data": {
+            "columns": [
+              "sold",
+              "returned",
+              "net",
+              "nonstandard_code_units",
+              "last_day"
+            ],
+            "rows": [
+              [
+                5203858,
+                254040,
+                4949818,
+                101,
+                "2011-12-09"
+              ]
+            ],
+            "returned_row_count": 1,
+            "truncated": false
+          },
+          "is_error": false,
+          "seconds": 0.4575077078770846
+        },
+        {
+          "name": "run_query",
+          "arguments": {
+            "sql": "SELECT sum(f.quantity) AS units_sold FROM mart.fact_sales f JOIN mart.dim_date d USING(date_key) WHERE d.year=2011 AND f.line_type='sale'"
+          },
+          "text": "{\"columns\":[\"units_sold\"],\"rows\":[[5203858]],\"returned_row_count\":1,\"truncated\":false}",
+          "data": {
+            "columns": [
+              "units_sold"
+            ],
+            "rows": [
+              [
+                5203858
+              ]
+            ],
+            "returned_row_count": 1,
+            "truncated": false
+          },
+          "is_error": false,
+          "seconds": 0.18452487513422966
+        }
+      ]
+    },
+    {
+      "id": "h03",
+      "question": "What is our year-over-year growth in net sales? Give the percentage, rounded to 2 decimal places.",
+      "gold_sql": "SELECT ROUND(100 * (SUM(f.line_value) FILTER (WHERE d.full_date BETWEEN '2010-12-01' AND '2011-11-30') / SUM(f.line_value) FILTER (WHERE d.full_date BETWEEN '2009-12-01' AND '2010-11-30') - 1), 2) AS growth_pct FROM mart.fact_sales AS f JOIN mart.dim_date AS d ON f.date_key = d.date_key;",
+      "notes": "Compares the two complete 12-month periods, December 2010 to November 2011 against December 2009 to November 2010 (docs/data_model.md).",
+      "status": "passed",
+      "gold_rows": [
+        [
+          1.91
+        ]
+      ],
+      "cost": 0.009168200000000001,
+      "agent_sql": "SELECT ROUND(100 * (SUM(f.line_value) FILTER (WHERE d.full_date >= DATE '2010-12-01') / SUM(f.line_value) FILTER (WHERE d.full_date < DATE '2010-12-01') - 1), 2) AS yoy_net_sales_growth_pct FROM mart.fact_sales f JOIN mart.dim_date d USING (date_key) WHERE d.full_date >= DATE '2009-12-01' AND d.full_date < DATE '2011-12-01'",
+      "agent_rows": [
+        [
+          1.91
+        ]
+      ],
+      "answer": "Net sales grew 1.91% year over year, comparing December 2010 – November 2011 with December 2009 – November 2010.\n\nThese are the two complete 12-month periods. December 2011 is left out because the data only runs to 9 December 2011.",
+      "fields": {
+        "headline": "Net sales grew 1.91% year over year, comparing December 2010 – November 2011 with December 2009 – November 2010.",
+        "details": "These are the two complete 12-month periods. December 2011 is left out because the data only runs to 9 December 2011.",
+        "assumption": "I read year-over-year as the latest complete 12 months against the 12 months before, not calendar years.",
+        "alternatives": [
+          {
+            "label": "Calendar year 2011 vs 2010",
+            "question": "How did net sales in calendar year 2011 compare with 2010, noting that 2011 data ends on 9 December?"
+          }
+        ],
+        "measure": "Percentage change in net sales (all sales less returns and cancellations)",
+        "period": "December 2010 – November 2011 vs December 2009 – November 2010",
+        "breakdown": null,
+        "filters": null,
+        "result_title": "Year-over-year net sales growth (%)",
+        "unit": "percent",
+        "currency": null,
+        "incomplete_period": null
+      },
+      "tool_calls": [
+        {
+          "name": "list_tables",
+          "arguments": {},
+          "text": "mart.dim_countrymart.dim_customermart.dim_datemart.dim_productmart.fact_sales",
+          "data": {
+            "result": [
+              "mart.dim_country",
+              "mart.dim_customer",
+              "mart.dim_date",
+              "mart.dim_product",
+              "mart.fact_sales"
+            ]
+          },
+          "is_error": false,
+          "seconds": 0.013142250012606382
+        },
+        {
+          "name": "describe_table",
+          "arguments": {
+            "name": "mart.fact_sales"
+          },
+          "text": "{\"columns\":[{\"column\":\"sales_line_id\",\"type\":\"bigint\"},{\"column\":\"invoice_no\",\"type\":\"text\"},{\"column\":\"invoice_timestamp\",\"type\":\"timestamp without time zone\"},{\"column\":\"date_key\",\"type\":\"integer\"},{\"column\":\"product_key\",\"type\":\"integer\"},{\"column\":\"customer_key\",\"type\":\"integer\"},{\"column\":\"country_key\",\"type\":\"smallint\"},{\"column\":\"line_type\",\"type\":\"text\"},{\"column\":\"quantity\",\"type\":\"integer\"},{\"column\":\"unit_price\",\"type\":\"numeric\"},{\"column\":\"line_value\",\"type\":\"numeric\"}],\"notes\":\"One row per product line on an invoice, not one row per order.\\n\\n- `line_type` is `sale` or `return`. Return lines have negative quantities and values.\\n- Return lines come from cancellation invoices. The data doesn't show whether goods were cancelled before dispatch or sent back, so call them \\\"returns and cancellations\\\".\\n- `customer_key` is empty on 22% of lines. Keep those lines for sales, order and product metrics. Customer metrics cover identified customers only, who account for 86.9% of gross sales.\\n- `country_key` is the country on the invoice. Use it for sales by country.\\n- Values are in GBP. There is no cost, profit or inventory data.\\n\\nMetric definitions:\\n\\n- Gross sales: sum of `line_value` on sale lines.\\n- Net sales: sum of `line_value` on all lines. Rankings of products, countries and customers use net sales, so that large orders that were later reversed cancel out.\\n- Orders: distinct `invoice_no` on sale lines.\\n- Average order value: gross sales / orders.\\n- Units sold: sum of `quantity` on sale lines.\\n- Return and cancellation rate: value of returns and cancellations / gross sales.\\n- Customers: distinct `customer_key` on sale lines.\\n- Customers with a cancellation: share of all identified customers with at least one return line.\\n- Month-over-month growth: change in net sales from the previous month.\\n- Year-over-year growth: net sales for December 2010 to November 2011 against December 2009 to November 2010, the two complete 12-month periods.\\n- International share: net sales outside the United Kingdom / total net sales.\\n- Repeat purchase rate: customers with 2 or more orders / customers with at least 1 order.\\n- Recency: days from a customer's last order to 2011-12-10, the day after the data ends.\\n- Sales concentration: share of net sales from the top 10% or 20% of customers, or the top 20% of products.\"}",
+          "data": {
+            "columns": [
+              {
+                "column": "sales_line_id",
+                "type": "bigint"
+              },
+              {
+                "column": "invoice_no",
+                "type": "text"
+              },
+              {
+                "column": "invoice_timestamp",
+                "type": "timestamp without time zone"
+              },
+              {
+                "column": "date_key",
+                "type": "integer"
+              },
+              {
+                "column": "product_key",
+                "type": "integer"
+              },
+              {
+                "column": "customer_key",
+                "type": "integer"
+              },
+              {
+                "column": "country_key",
+                "type": "smallint"
+              },
+              {
+                "column": "line_type",
+                "type": "text"
+              },
+              {
+                "column": "quantity",
+                "type": "integer"
+              },
+              {
+                "column": "unit_price",
+                "type": "numeric"
+              },
+              {
+                "column": "line_value",
+                "type": "numeric"
+              }
+            ],
+            "notes": "One row per product line on an invoice, not one row per order.\n\n- `line_type` is `sale` or `return`. Return lines have negative quantities and values.\n- Return lines come from cancellation invoices. The data doesn't show whether goods were cancelled before dispatch or sent back, so call them \"returns and cancellations\".\n- `customer_key` is empty on 22% of lines. Keep those lines for sales, order and product metrics. Customer metrics cover identified customers only, who account for 86.9% of gross sales.\n- `country_key` is the country on the invoice. Use it for sales by country.\n- Values are in GBP. There is no cost, profit or inventory data.\n\nMetric definitions:\n\n- Gross sales: sum of `line_value` on sale lines.\n- Net sales: sum of `line_value` on all lines. Rankings of products, countries and customers use net sales, so that large orders that were later reversed cancel out.\n- Orders: distinct `invoice_no` on sale lines.\n- Average order value: gross sales / orders.\n- Units sold: sum of `quantity` on sale lines.\n- Return and cancellation rate: value of returns and cancellations / gross sales.\n- Customers: distinct `customer_key` on sale lines.\n- Customers with a cancellation: share of all identified customers with at least one return line.\n- Month-over-month growth: change in net sales from the previous month.\n- Year-over-year growth: net sales for December 2010 to November 2011 against December 2009 to November 2010, the two complete 12-month periods.\n- International share: net sales outside the United Kingdom / total net sales.\n- Repeat purchase rate: customers with 2 or more orders / customers with at least 1 order.\n- Recency: days from a customer's last order to 2011-12-10, the day after the data ends.\n- Sales concentration: share of net sales from the top 10% or 20% of customers, or the top 20% of products."
+          },
+          "is_error": false,
+          "seconds": 0.015641833189874887
+        },
+        {
+          "name": "describe_table",
+          "arguments": {
+            "name": "mart.dim_date"
+          },
+          "text": "{\"columns\":[{\"column\":\"date_key\",\"type\":\"integer\"},{\"column\":\"full_date\",\"type\":\"date\"},{\"column\":\"year\",\"type\":\"smallint\"},{\"column\":\"quarter\",\"type\":\"smallint\"},{\"column\":\"quarter_label\",\"type\":\"text\"},{\"column\":\"month_number\",\"type\":\"smallint\"},{\"column\":\"month_name\",\"type\":\"text\"},{\"column\":\"month_start\",\"type\":\"date\"},{\"column\":\"year_month\",\"type\":\"text\"},{\"column\":\"iso_week\",\"type\":\"smallint\"},{\"column\":\"day_of_week\",\"type\":\"smallint\"},{\"column\":\"day_name\",\"type\":\"text\"},{\"column\":\"is_weekend\",\"type\":\"boolean\"},{\"column\":\"is_partial_month\",\"type\":\"boolean\"}],\"notes\":\"One row per calendar day from 2009-12-01 to 2011-12-31.\\n\\n- Sales run from 2009-12-01 to 2011-12-09, so December 2011 has only 9 days of data. It is marked `is_partial_month`. Exclude it from monthly trends and growth comparisons.\\n- If a question names its own period, such as 2010 or 2011, use all the data in that period and mention the missing days.\"}",
+          "data": {
+            "columns": [
+              {
+                "column": "date_key",
+                "type": "integer"
+              },
+              {
+                "column": "full_date",
+                "type": "date"
+              },
+              {
+                "column": "year",
+                "type": "smallint"
+              },
+              {
+                "column": "quarter",
+                "type": "smallint"
+              },
+              {
+                "column": "quarter_label",
+                "type": "text"
+              },
+              {
+                "column": "month_number",
+                "type": "smallint"
+              },
+              {
+                "column": "month_name",
+                "type": "text"
+              },
+              {
+                "column": "month_start",
+                "type": "date"
+              },
+              {
+                "column": "year_month",
+                "type": "text"
+              },
+              {
+                "column": "iso_week",
+                "type": "smallint"
+              },
+              {
+                "column": "day_of_week",
+                "type": "smallint"
+              },
+              {
+                "column": "day_name",
+                "type": "text"
+              },
+              {
+                "column": "is_weekend",
+                "type": "boolean"
+              },
+              {
+                "column": "is_partial_month",
+                "type": "boolean"
+              }
+            ],
+            "notes": "One row per calendar day from 2009-12-01 to 2011-12-31.\n\n- Sales run from 2009-12-01 to 2011-12-09, so December 2011 has only 9 days of data. It is marked `is_partial_month`. Exclude it from monthly trends and growth comparisons.\n- If a question names its own period, such as 2010 or 2011, use all the data in that period and mention the missing days."
+          },
+          "is_error": false,
+          "seconds": 0.012645291863009334
+        },
+        {
+          "name": "run_query",
+          "arguments": {
+            "sql": "SELECT ROUND(100 * (SUM(f.line_value) FILTER (WHERE d.full_date >= DATE '2010-12-01') / SUM(f.line_value) FILTER (WHERE d.full_date < DATE '2010-12-01') - 1), 2) AS yoy_net_sales_growth_pct FROM mart.fact_sales f JOIN mart.dim_date d USING (date_key) WHERE d.full_date >= DATE '2009-12-01' AND d.full_date < DATE '2011-12-01'"
+          },
+          "text": "{\"columns\":[\"yoy_net_sales_growth_pct\"],\"rows\":[[1.91]],\"returned_row_count\":1,\"truncated\":false}",
+          "data": {
+            "columns": [
+              "yoy_net_sales_growth_pct"
+            ],
+            "rows": [
+              [
+                1.91
+              ]
+            ],
+            "returned_row_count": 1,
+            "truncated": false
+          },
+          "is_error": false,
+          "seconds": 0.29922499996609986
+        }
+      ]
+    },
+    {
+      "id": "h04",
+      "question": "What are our average monthly net sales? Round to 2 decimal places.",
+      "gold_sql": "SELECT ROUND(AVG(net_sales), 2) AS average_monthly_net_sales FROM (SELECT d.month_start, SUM(f.line_value) AS net_sales FROM mart.fact_sales AS f JOIN mart.dim_date AS d ON f.date_key = d.date_key WHERE NOT d.is_partial_month GROUP BY d.month_start) AS months;",
+      "notes": "Leaves out December 2011, which has only 9 days (docs/data_model.md).",
+      "status": "passed",
+      "gold_rows": [
+        [
+          770291.65
+        ]
+      ],
+      "cost": 0.0121169,
+      "agent_sql": "SELECT ROUND(AVG(net),2) AS average_monthly_net_sales FROM (SELECT d.month_start, SUM(f.line_value) AS net FROM mart.fact_sales f JOIN mart.dim_date d USING (date_key) WHERE NOT d.is_partial_month GROUP BY d.month_start) m",
+      "agent_rows": [
+        [
+          770291.65
+        ]
+      ],
+      "answer": "Average monthly net sales are £770,291.65, based on the 24 complete months from December 2009 to November 2011.\n\nMonthly net sales ranged from £482,061.93 to £1,427,124.54, so a typical month can differ considerably from the average. December 2011 is left out because the data only runs to 9 December.",
+      "fields": {
+        "headline": "Average monthly net sales are £770,291.65, based on the 24 complete months from December 2009 to November 2011.",
+        "details": "Monthly net sales ranged from £482,061.93 to £1,427,124.54, so a typical month can differ considerably from the average. December 2011 is left out because the data only runs to 9 December.",
+        "assumption": "I read this as the average across all complete months in the data.",
+        "alternatives": [
+          {
+            "label": "Latest 12 months only",
+            "question": "What were average monthly net sales from December 2010 to November 2011?"
+          },
+          {
+            "label": "Average by calendar month",
+            "question": "What are average net sales for each calendar month, January to December, using complete months only?"
+          }
+        ],
+        "measure": "Net sales (sales less returns and cancellations), totalled by month and then averaged",
+        "period": "December 2009 to November 2011 (24 complete months)",
+        "breakdown": null,
+        "filters": "Partial month of December 2011 excluded",
+        "result_title": "Average monthly net sales",
+        "unit": "currency",
+        "currency": "GBP",
+        "incomplete_period": null
+      },
+      "tool_calls": [
+        {
+          "name": "list_tables",
+          "arguments": {},
+          "text": "mart.dim_countrymart.dim_customermart.dim_datemart.dim_productmart.fact_sales",
+          "data": {
+            "result": [
+              "mart.dim_country",
+              "mart.dim_customer",
+              "mart.dim_date",
+              "mart.dim_product",
+              "mart.fact_sales"
+            ]
+          },
+          "is_error": false,
+          "seconds": 0.010503582889214158
+        },
+        {
+          "name": "describe_table",
+          "arguments": {
+            "name": "mart.fact_sales"
+          },
+          "text": "{\"columns\":[{\"column\":\"sales_line_id\",\"type\":\"bigint\"},{\"column\":\"invoice_no\",\"type\":\"text\"},{\"column\":\"invoice_timestamp\",\"type\":\"timestamp without time zone\"},{\"column\":\"date_key\",\"type\":\"integer\"},{\"column\":\"product_key\",\"type\":\"integer\"},{\"column\":\"customer_key\",\"type\":\"integer\"},{\"column\":\"country_key\",\"type\":\"smallint\"},{\"column\":\"line_type\",\"type\":\"text\"},{\"column\":\"quantity\",\"type\":\"integer\"},{\"column\":\"unit_price\",\"type\":\"numeric\"},{\"column\":\"line_value\",\"type\":\"numeric\"}],\"notes\":\"One row per product line on an invoice, not one row per order.\\n\\n- `line_type` is `sale` or `return`. Return lines have negative quantities and values.\\n- Return lines come from cancellation invoices. The data doesn't show whether goods were cancelled before dispatch or sent back, so call them \\\"returns and cancellations\\\".\\n- `customer_key` is empty on 22% of lines. Keep those lines for sales, order and product metrics. Customer metrics cover identified customers only, who account for 86.9% of gross sales.\\n- `country_key` is the country on the invoice. Use it for sales by country.\\n- Values are in GBP. There is no cost, profit or inventory data.\\n\\nMetric definitions:\\n\\n- Gross sales: sum of `line_value` on sale lines.\\n- Net sales: sum of `line_value` on all lines. Rankings of products, countries and customers use net sales, so that large orders that were later reversed cancel out.\\n- Orders: distinct `invoice_no` on sale lines.\\n- Average order value: gross sales / orders.\\n- Units sold: sum of `quantity` on sale lines.\\n- Return and cancellation rate: value of returns and cancellations / gross sales.\\n- Customers: distinct `customer_key` on sale lines.\\n- Customers with a cancellation: share of all identified customers with at least one return line.\\n- Month-over-month growth: change in net sales from the previous month.\\n- Year-over-year growth: net sales for December 2010 to November 2011 against December 2009 to November 2010, the two complete 12-month periods.\\n- International share: net sales outside the United Kingdom / total net sales.\\n- Repeat purchase rate: customers with 2 or more orders / customers with at least 1 order.\\n- Recency: days from a customer's last order to 2011-12-10, the day after the data ends.\\n- Sales concentration: share of net sales from the top 10% or 20% of customers, or the top 20% of products.\"}",
+          "data": {
+            "columns": [
+              {
+                "column": "sales_line_id",
+                "type": "bigint"
+              },
+              {
+                "column": "invoice_no",
+                "type": "text"
+              },
+              {
+                "column": "invoice_timestamp",
+                "type": "timestamp without time zone"
+              },
+              {
+                "column": "date_key",
+                "type": "integer"
+              },
+              {
+                "column": "product_key",
+                "type": "integer"
+              },
+              {
+                "column": "customer_key",
+                "type": "integer"
+              },
+              {
+                "column": "country_key",
+                "type": "smallint"
+              },
+              {
+                "column": "line_type",
+                "type": "text"
+              },
+              {
+                "column": "quantity",
+                "type": "integer"
+              },
+              {
+                "column": "unit_price",
+                "type": "numeric"
+              },
+              {
+                "column": "line_value",
+                "type": "numeric"
+              }
+            ],
+            "notes": "One row per product line on an invoice, not one row per order.\n\n- `line_type` is `sale` or `return`. Return lines have negative quantities and values.\n- Return lines come from cancellation invoices. The data doesn't show whether goods were cancelled before dispatch or sent back, so call them \"returns and cancellations\".\n- `customer_key` is empty on 22% of lines. Keep those lines for sales, order and product metrics. Customer metrics cover identified customers only, who account for 86.9% of gross sales.\n- `country_key` is the country on the invoice. Use it for sales by country.\n- Values are in GBP. There is no cost, profit or inventory data.\n\nMetric definitions:\n\n- Gross sales: sum of `line_value` on sale lines.\n- Net sales: sum of `line_value` on all lines. Rankings of products, countries and customers use net sales, so that large orders that were later reversed cancel out.\n- Orders: distinct `invoice_no` on sale lines.\n- Average order value: gross sales / orders.\n- Units sold: sum of `quantity` on sale lines.\n- Return and cancellation rate: value of returns and cancellations / gross sales.\n- Customers: distinct `customer_key` on sale lines.\n- Customers with a cancellation: share of all identified customers with at least one return line.\n- Month-over-month growth: change in net sales from the previous month.\n- Year-over-year growth: net sales for December 2010 to November 2011 against December 2009 to November 2010, the two complete 12-month periods.\n- International share: net sales outside the United Kingdom / total net sales.\n- Repeat purchase rate: customers with 2 or more orders / customers with at least 1 order.\n- Recency: days from a customer's last order to 2011-12-10, the day after the data ends.\n- Sales concentration: share of net sales from the top 10% or 20% of customers, or the top 20% of products."
+          },
+          "is_error": false,
+          "seconds": 0.018620916176587343
+        },
+        {
+          "name": "describe_table",
+          "arguments": {
+            "name": "mart.dim_date"
+          },
+          "text": "{\"columns\":[{\"column\":\"date_key\",\"type\":\"integer\"},{\"column\":\"full_date\",\"type\":\"date\"},{\"column\":\"year\",\"type\":\"smallint\"},{\"column\":\"quarter\",\"type\":\"smallint\"},{\"column\":\"quarter_label\",\"type\":\"text\"},{\"column\":\"month_number\",\"type\":\"smallint\"},{\"column\":\"month_name\",\"type\":\"text\"},{\"column\":\"month_start\",\"type\":\"date\"},{\"column\":\"year_month\",\"type\":\"text\"},{\"column\":\"iso_week\",\"type\":\"smallint\"},{\"column\":\"day_of_week\",\"type\":\"smallint\"},{\"column\":\"day_name\",\"type\":\"text\"},{\"column\":\"is_weekend\",\"type\":\"boolean\"},{\"column\":\"is_partial_month\",\"type\":\"boolean\"}],\"notes\":\"One row per calendar day from 2009-12-01 to 2011-12-31.\\n\\n- Sales run from 2009-12-01 to 2011-12-09, so December 2011 has only 9 days of data. It is marked `is_partial_month`. Exclude it from monthly trends and growth comparisons.\\n- If a question names its own period, such as 2010 or 2011, use all the data in that period and mention the missing days.\"}",
+          "data": {
+            "columns": [
+              {
+                "column": "date_key",
+                "type": "integer"
+              },
+              {
+                "column": "full_date",
+                "type": "date"
+              },
+              {
+                "column": "year",
+                "type": "smallint"
+              },
+              {
+                "column": "quarter",
+                "type": "smallint"
+              },
+              {
+                "column": "quarter_label",
+                "type": "text"
+              },
+              {
+                "column": "month_number",
+                "type": "smallint"
+              },
+              {
+                "column": "month_name",
+                "type": "text"
+              },
+              {
+                "column": "month_start",
+                "type": "date"
+              },
+              {
+                "column": "year_month",
+                "type": "text"
+              },
+              {
+                "column": "iso_week",
+                "type": "smallint"
+              },
+              {
+                "column": "day_of_week",
+                "type": "smallint"
+              },
+              {
+                "column": "day_name",
+                "type": "text"
+              },
+              {
+                "column": "is_weekend",
+                "type": "boolean"
+              },
+              {
+                "column": "is_partial_month",
+                "type": "boolean"
+              }
+            ],
+            "notes": "One row per calendar day from 2009-12-01 to 2011-12-31.\n\n- Sales run from 2009-12-01 to 2011-12-09, so December 2011 has only 9 days of data. It is marked `is_partial_month`. Exclude it from monthly trends and growth comparisons.\n- If a question names its own period, such as 2010 or 2011, use all the data in that period and mention the missing days."
+          },
+          "is_error": false,
+          "seconds": 0.013514250051230192
+        },
+        {
+          "name": "run_query",
+          "arguments": {
+            "sql": "SELECT ROUND(AVG(net),2) AS average_monthly_net_sales, COUNT(*) AS months, MIN(net) AS lowest, MAX(net) AS highest FROM (SELECT d.month_start, SUM(f.line_value) AS net FROM mart.fact_sales f JOIN mart.dim_date d USING (date_key) WHERE NOT d.is_partial_month GROUP BY d.month_start) m"
+          },
+          "text": "{\"columns\":[\"average_monthly_net_sales\",\"months\",\"lowest\",\"highest\"],\"rows\":[[770291.65,24,482061.93,1427124.54]],\"returned_row_count\":1,\"truncated\":false}",
+          "data": {
+            "columns": [
+              "average_monthly_net_sales",
+              "months",
+              "lowest",
+              "highest"
+            ],
+            "rows": [
+              [
+                770291.65,
+                24,
+                482061.93,
+                1427124.54
+              ]
+            ],
+            "returned_row_count": 1,
+            "truncated": false
+          },
+          "is_error": false,
+          "seconds": 0.34437358286231756
+        },
+        {
+          "name": "run_query",
+          "arguments": {
+            "sql": "SELECT ROUND(AVG(net),2) AS average_monthly_net_sales FROM (SELECT d.month_start, SUM(f.line_value) AS net FROM mart.fact_sales f JOIN mart.dim_date d USING (date_key) WHERE NOT d.is_partial_month GROUP BY d.month_start) m"
+          },
+          "text": "{\"columns\":[\"average_monthly_net_sales\"],\"rows\":[[770291.65]],\"returned_row_count\":1,\"truncated\":false}",
+          "data": {
+            "columns": [
+              "average_monthly_net_sales"
+            ],
+            "rows": [
+              [
+                770291.65
+              ]
+            ],
+            "returned_row_count": 1,
+            "truncated": false
+          },
+          "is_error": false,
+          "seconds": 0.30614524986594915
+        }
+      ]
+    },
+    {
+      "id": "h05",
+      "question": "What is our repeat purchase rate? Give the percentage, rounded to 2 decimal places.",
+      "gold_sql": "SELECT ROUND(100.0 * COUNT(*) FILTER (WHERE orders >= 2) / COUNT(*), 2) AS repeat_rate_pct FROM (SELECT customer_key, COUNT(DISTINCT invoice_no) AS orders FROM mart.fact_sales WHERE line_type = 'sale' AND customer_key IS NOT NULL GROUP BY customer_key) AS customers;",
+      "notes": "Customers with 2 or more orders / customers with at least 1 order (docs/data_model.md).",
+      "status": "passed",
+      "gold_rows": [
+        [
+          72.35
+        ]
+      ],
+      "cost": 0.013375199999999999,
+      "agent_sql": "WITH c AS (SELECT customer_key, count(DISTINCT invoice_no) AS orders FROM mart.fact_sales WHERE line_type='sale' AND customer_key IS NOT NULL GROUP BY customer_key)\nSELECT round(100.0*count(*) FILTER (WHERE orders>=2)/count(*),2) AS repeat_purchase_rate_pct FROM c",
+      "agent_rows": [
+        [
+          72.35
+        ]
+      ],
+      "answer": "Our repeat purchase rate is 72.35%: that share of identified customers placed 2 or more orders.\n\n4,234 of 5,852 customers ordered more than once. Sales lines without a customer ID (22% of all lines, including returns) can't be counted. Customers who first bought before December 2009 are only seen from then on, so earlier orders are missing.",
+      "fields": {
+        "headline": "Our repeat purchase rate is 72.35%: that share of identified customers placed 2 or more orders.",
+        "details": "4,234 of 5,852 customers ordered more than once. Sales lines without a customer ID (22% of all lines, including returns) can't be counted. Customers who first bought before December 2009 are only seen from then on, so earlier orders are missing.",
+        "assumption": null,
+        "alternatives": [],
+        "measure": "Repeat purchase rate: identified customers with 2 or more orders divided by those with at least 1 order. An order is a distinct sales invoice.",
+        "period": "1 December 2009 to 9 December 2011",
+        "breakdown": null,
+        "filters": "Identified customers and sale lines only; returns and cancellations don't count as orders, and cancelled orders' original sales are not removed.",
+        "result_title": "Repeat purchase rate",
+        "unit": "percent",
+        "currency": null,
+        "incomplete_period": null
+      },
+      "tool_calls": [
+        {
+          "name": "list_tables",
+          "arguments": {},
+          "text": "mart.dim_countrymart.dim_customermart.dim_datemart.dim_productmart.fact_sales",
+          "data": {
+            "result": [
+              "mart.dim_country",
+              "mart.dim_customer",
+              "mart.dim_date",
+              "mart.dim_product",
+              "mart.fact_sales"
+            ]
+          },
+          "is_error": false,
+          "seconds": 0.008495792048051953
+        },
+        {
+          "name": "describe_table",
+          "arguments": {
+            "name": "mart.fact_sales"
+          },
+          "text": "{\"columns\":[{\"column\":\"sales_line_id\",\"type\":\"bigint\"},{\"column\":\"invoice_no\",\"type\":\"text\"},{\"column\":\"invoice_timestamp\",\"type\":\"timestamp without time zone\"},{\"column\":\"date_key\",\"type\":\"integer\"},{\"column\":\"product_key\",\"type\":\"integer\"},{\"column\":\"customer_key\",\"type\":\"integer\"},{\"column\":\"country_key\",\"type\":\"smallint\"},{\"column\":\"line_type\",\"type\":\"text\"},{\"column\":\"quantity\",\"type\":\"integer\"},{\"column\":\"unit_price\",\"type\":\"numeric\"},{\"column\":\"line_value\",\"type\":\"numeric\"}],\"notes\":\"One row per product line on an invoice, not one row per order.\\n\\n- `line_type` is `sale` or `return`. Return lines have negative quantities and values.\\n- Return lines come from cancellation invoices. The data doesn't show whether goods were cancelled before dispatch or sent back, so call them \\\"returns and cancellations\\\".\\n- `customer_key` is empty on 22% of lines. Keep those lines for sales, order and product metrics. Customer metrics cover identified customers only, who account for 86.9% of gross sales.\\n- `country_key` is the country on the invoice. Use it for sales by country.\\n- Values are in GBP. There is no cost, profit or inventory data.\\n\\nMetric definitions:\\n\\n- Gross sales: sum of `line_value` on sale lines.\\n- Net sales: sum of `line_value` on all lines. Rankings of products, countries and customers use net sales, so that large orders that were later reversed cancel out.\\n- Orders: distinct `invoice_no` on sale lines.\\n- Average order value: gross sales / orders.\\n- Units sold: sum of `quantity` on sale lines.\\n- Return and cancellation rate: value of returns and cancellations / gross sales.\\n- Customers: distinct `customer_key` on sale lines.\\n- Customers with a cancellation: share of all identified customers with at least one return line.\\n- Month-over-month growth: change in net sales from the previous month.\\n- Year-over-year growth: net sales for December 2010 to November 2011 against December 2009 to November 2010, the two complete 12-month periods.\\n- International share: net sales outside the United Kingdom / total net sales.\\n- Repeat purchase rate: customers with 2 or more orders / customers with at least 1 order.\\n- Recency: days from a customer's last order to 2011-12-10, the day after the data ends.\\n- Sales concentration: share of net sales from the top 10% or 20% of customers, or the top 20% of products.\"}",
+          "data": {
+            "columns": [
+              {
+                "column": "sales_line_id",
+                "type": "bigint"
+              },
+              {
+                "column": "invoice_no",
+                "type": "text"
+              },
+              {
+                "column": "invoice_timestamp",
+                "type": "timestamp without time zone"
+              },
+              {
+                "column": "date_key",
+                "type": "integer"
+              },
+              {
+                "column": "product_key",
+                "type": "integer"
+              },
+              {
+                "column": "customer_key",
+                "type": "integer"
+              },
+              {
+                "column": "country_key",
+                "type": "smallint"
+              },
+              {
+                "column": "line_type",
+                "type": "text"
+              },
+              {
+                "column": "quantity",
+                "type": "integer"
+              },
+              {
+                "column": "unit_price",
+                "type": "numeric"
+              },
+              {
+                "column": "line_value",
+                "type": "numeric"
+              }
+            ],
+            "notes": "One row per product line on an invoice, not one row per order.\n\n- `line_type` is `sale` or `return`. Return lines have negative quantities and values.\n- Return lines come from cancellation invoices. The data doesn't show whether goods were cancelled before dispatch or sent back, so call them \"returns and cancellations\".\n- `customer_key` is empty on 22% of lines. Keep those lines for sales, order and product metrics. Customer metrics cover identified customers only, who account for 86.9% of gross sales.\n- `country_key` is the country on the invoice. Use it for sales by country.\n- Values are in GBP. There is no cost, profit or inventory data.\n\nMetric definitions:\n\n- Gross sales: sum of `line_value` on sale lines.\n- Net sales: sum of `line_value` on all lines. Rankings of products, countries and customers use net sales, so that large orders that were later reversed cancel out.\n- Orders: distinct `invoice_no` on sale lines.\n- Average order value: gross sales / orders.\n- Units sold: sum of `quantity` on sale lines.\n- Return and cancellation rate: value of returns and cancellations / gross sales.\n- Customers: distinct `customer_key` on sale lines.\n- Customers with a cancellation: share of all identified customers with at least one return line.\n- Month-over-month growth: change in net sales from the previous month.\n- Year-over-year growth: net sales for December 2010 to November 2011 against December 2009 to November 2010, the two complete 12-month periods.\n- International share: net sales outside the United Kingdom / total net sales.\n- Repeat purchase rate: customers with 2 or more orders / customers with at least 1 order.\n- Recency: days from a customer's last order to 2011-12-10, the day after the data ends.\n- Sales concentration: share of net sales from the top 10% or 20% of customers, or the top 20% of products."
+          },
+          "is_error": false,
+          "seconds": 0.01779504190199077
+        },
+        {
+          "name": "describe_table",
+          "arguments": {
+            "name": "mart.dim_customer"
+          },
+          "text": "{\"columns\":[{\"column\":\"customer_key\",\"type\":\"integer\"},{\"column\":\"customer_id\",\"type\":\"text\"},{\"column\":\"primary_country_key\",\"type\":\"smallint\"},{\"column\":\"first_purchase_date\",\"type\":\"date\"},{\"column\":\"first_purchase_month\",\"type\":\"date\"}],\"notes\":\"One row per identified customer.\\n\\n- `first_purchase_date` is the first purchase seen in the data. Customers who bought before December 2009 look new in the first months.\\n- `first_purchase_date` is empty for 23 customers who appear only on return lines.\\n- `primary_country_key` is the customer's most frequent country. Use it to group customers, not to measure sales by country.\"}",
+          "data": {
+            "columns": [
+              {
+                "column": "customer_key",
+                "type": "integer"
+              },
+              {
+                "column": "customer_id",
+                "type": "text"
+              },
+              {
+                "column": "primary_country_key",
+                "type": "smallint"
+              },
+              {
+                "column": "first_purchase_date",
+                "type": "date"
+              },
+              {
+                "column": "first_purchase_month",
+                "type": "date"
+              }
+            ],
+            "notes": "One row per identified customer.\n\n- `first_purchase_date` is the first purchase seen in the data. Customers who bought before December 2009 look new in the first months.\n- `first_purchase_date` is empty for 23 customers who appear only on return lines.\n- `primary_country_key` is the customer's most frequent country. Use it to group customers, not to measure sales by country."
+          },
+          "is_error": false,
+          "seconds": 0.013700500130653381
+        },
+        {
+          "name": "run_query",
+          "arguments": {
+            "sql": "WITH c AS (SELECT customer_key, count(DISTINCT invoice_no) AS orders FROM mart.fact_sales WHERE line_type='sale' AND customer_key IS NOT NULL GROUP BY customer_key)\nSELECT round(100.0*count(*) FILTER (WHERE orders>=2)/count(*),2) AS repeat_purchase_rate_pct, count(*) FILTER (WHERE orders>=2) AS repeat_customers, count(*) AS customers, (SELECT min(invoice_timestamp)::date FROM mart.fact_sales) AS first_date, (SELECT max(invoice_timestamp)::date FROM mart.fact_sales) AS last_date FROM c"
+          },
+          "text": "{\"columns\":[\"repeat_purchase_rate_pct\",\"repeat_customers\",\"customers\",\"first_date\",\"last_date\"],\"rows\":[[72.35,4234,5852,\"2009-12-01\",\"2011-12-09\"]],\"returned_row_count\":1,\"truncated\":false}",
+          "data": {
+            "columns": [
+              "repeat_purchase_rate_pct",
+              "repeat_customers",
+              "customers",
+              "first_date",
+              "last_date"
+            ],
+            "rows": [
+              [
+                72.35,
+                4234,
+                5852,
+                "2009-12-01",
+                "2011-12-09"
+              ]
+            ],
+            "returned_row_count": 1,
+            "truncated": false
+          },
+          "is_error": false,
+          "seconds": 0.3803775841370225
+        },
+        {
+          "name": "run_query",
+          "arguments": {
+            "sql": "WITH c AS (SELECT customer_key, count(DISTINCT invoice_no) AS orders FROM mart.fact_sales WHERE line_type='sale' AND customer_key IS NOT NULL GROUP BY customer_key)\nSELECT round(100.0*count(*) FILTER (WHERE orders>=2)/count(*),2) AS repeat_purchase_rate_pct FROM c"
+          },
+          "text": "{\"columns\":[\"repeat_purchase_rate_pct\"],\"rows\":[[72.35]],\"returned_row_count\":1,\"truncated\":false}",
+          "data": {
+            "columns": [
+              "repeat_purchase_rate_pct"
+            ],
+            "rows": [
+              [
+                72.35
+              ]
+            ],
+            "returned_row_count": 1,
+            "truncated": false
+          },
+          "is_error": false,
+          "seconds": 0.2786815830040723
+        }
+      ]
+    },
+    {
+      "id": "h06",
+      "question": "What share of our sales comes from outside the UK? Give the percentage, rounded to 2 decimal places.",
+      "gold_sql": "SELECT ROUND(100 * SUM(f.line_value) FILTER (WHERE c.market = 'International') / SUM(f.line_value), 2) AS international_pct FROM mart.fact_sales AS f JOIN mart.dim_country AS c ON f.country_key = c.country_key;",
+      "notes": "International share uses net sales (docs/data_model.md).",
+      "held_out": true,
+      "status": "passed",
+      "gold_rows": [
+        [
+          14.57
+        ]
+      ],
+      "cost": 0.013557099999999999,
+      "agent_sql": "SELECT ROUND(100.0 * SUM(f.line_value) FILTER (WHERE c.market = 'International') / SUM(f.line_value), 2) AS international_share_pct FROM mart.fact_sales f JOIN mart.dim_country c USING (country_key)",
+      "agent_rows": [
+        [
+          14.57
+        ]
+      ],
+      "answer": "14.57% of our net sales comes from outside the UK.\n\nThis is based on the country on each invoice and covers all available data. Sales with an \"Unspecified\" country are counted as outside the UK, though they are small (about £10,900 net).",
+      "fields": {
+        "headline": "14.57% of our net sales comes from outside the UK.",
+        "details": "This is based on the country on each invoice and covers all available data. Sales with an \"Unspecified\" country are counted as outside the UK, though they are small (about £10,900 net).",
+        "assumption": "I read \"sales\" as net sales (after returns and cancellations) across all the data, which is the warehouse's standard definition of international share.",
+        "alternatives": [
+          {
+            "label": "Gross sales basis",
+            "question": "What share of gross sales, before returns and cancellations, comes from outside the UK?"
+          },
+          {
+            "label": "Latest 12 months",
+            "question": "What share of net sales came from outside the UK from December 2010 to November 2011?"
+          }
+        ],
+        "measure": "International share: net sales outside the United Kingdom divided by total net sales.",
+        "period": "1 December 2009 to 9 December 2011",
+        "breakdown": null,
+        "filters": "Returns and cancellations are netted off. Lines without an identified customer are included.",
+        "result_title": "Share of net sales from outside the UK",
+        "unit": "percent",
+        "currency": null,
+        "incomplete_period": null
+      },
+      "tool_calls": [
+        {
+          "name": "list_tables",
+          "arguments": {},
+          "text": "mart.dim_countrymart.dim_customermart.dim_datemart.dim_productmart.fact_sales",
+          "data": {
+            "result": [
+              "mart.dim_country",
+              "mart.dim_customer",
+              "mart.dim_date",
+              "mart.dim_product",
+              "mart.fact_sales"
+            ]
+          },
+          "is_error": false,
+          "seconds": 0.008214999921619892
+        },
+        {
+          "name": "describe_table",
+          "arguments": {
+            "name": "mart.fact_sales"
+          },
+          "text": "{\"columns\":[{\"column\":\"sales_line_id\",\"type\":\"bigint\"},{\"column\":\"invoice_no\",\"type\":\"text\"},{\"column\":\"invoice_timestamp\",\"type\":\"timestamp without time zone\"},{\"column\":\"date_key\",\"type\":\"integer\"},{\"column\":\"product_key\",\"type\":\"integer\"},{\"column\":\"customer_key\",\"type\":\"integer\"},{\"column\":\"country_key\",\"type\":\"smallint\"},{\"column\":\"line_type\",\"type\":\"text\"},{\"column\":\"quantity\",\"type\":\"integer\"},{\"column\":\"unit_price\",\"type\":\"numeric\"},{\"column\":\"line_value\",\"type\":\"numeric\"}],\"notes\":\"One row per product line on an invoice, not one row per order.\\n\\n- `line_type` is `sale` or `return`. Return lines have negative quantities and values.\\n- Return lines come from cancellation invoices. The data doesn't show whether goods were cancelled before dispatch or sent back, so call them \\\"returns and cancellations\\\".\\n- `customer_key` is empty on 22% of lines. Keep those lines for sales, order and product metrics. Customer metrics cover identified customers only, who account for 86.9% of gross sales.\\n- `country_key` is the country on the invoice. Use it for sales by country.\\n- Values are in GBP. There is no cost, profit or inventory data.\\n\\nMetric definitions:\\n\\n- Gross sales: sum of `line_value` on sale lines.\\n- Net sales: sum of `line_value` on all lines. Rankings of products, countries and customers use net sales, so that large orders that were later reversed cancel out.\\n- Orders: distinct `invoice_no` on sale lines.\\n- Average order value: gross sales / orders.\\n- Units sold: sum of `quantity` on sale lines.\\n- Return and cancellation rate: value of returns and cancellations / gross sales.\\n- Customers: distinct `customer_key` on sale lines.\\n- Customers with a cancellation: share of all identified customers with at least one return line.\\n- Month-over-month growth: change in net sales from the previous month.\\n- Year-over-year growth: net sales for December 2010 to November 2011 against December 2009 to November 2010, the two complete 12-month periods.\\n- International share: net sales outside the United Kingdom / total net sales.\\n- Repeat purchase rate: customers with 2 or more orders / customers with at least 1 order.\\n- Recency: days from a customer's last order to 2011-12-10, the day after the data ends.\\n- Sales concentration: share of net sales from the top 10% or 20% of customers, or the top 20% of products.\"}",
+          "data": {
+            "columns": [
+              {
+                "column": "sales_line_id",
+                "type": "bigint"
+              },
+              {
+                "column": "invoice_no",
+                "type": "text"
+              },
+              {
+                "column": "invoice_timestamp",
+                "type": "timestamp without time zone"
+              },
+              {
+                "column": "date_key",
+                "type": "integer"
+              },
+              {
+                "column": "product_key",
+                "type": "integer"
+              },
+              {
+                "column": "customer_key",
+                "type": "integer"
+              },
+              {
+                "column": "country_key",
+                "type": "smallint"
+              },
+              {
+                "column": "line_type",
+                "type": "text"
+              },
+              {
+                "column": "quantity",
+                "type": "integer"
+              },
+              {
+                "column": "unit_price",
+                "type": "numeric"
+              },
+              {
+                "column": "line_value",
+                "type": "numeric"
+              }
+            ],
+            "notes": "One row per product line on an invoice, not one row per order.\n\n- `line_type` is `sale` or `return`. Return lines have negative quantities and values.\n- Return lines come from cancellation invoices. The data doesn't show whether goods were cancelled before dispatch or sent back, so call them \"returns and cancellations\".\n- `customer_key` is empty on 22% of lines. Keep those lines for sales, order and product metrics. Customer metrics cover identified customers only, who account for 86.9% of gross sales.\n- `country_key` is the country on the invoice. Use it for sales by country.\n- Values are in GBP. There is no cost, profit or inventory data.\n\nMetric definitions:\n\n- Gross sales: sum of `line_value` on sale lines.\n- Net sales: sum of `line_value` on all lines. Rankings of products, countries and customers use net sales, so that large orders that were later reversed cancel out.\n- Orders: distinct `invoice_no` on sale lines.\n- Average order value: gross sales / orders.\n- Units sold: sum of `quantity` on sale lines.\n- Return and cancellation rate: value of returns and cancellations / gross sales.\n- Customers: distinct `customer_key` on sale lines.\n- Customers with a cancellation: share of all identified customers with at least one return line.\n- Month-over-month growth: change in net sales from the previous month.\n- Year-over-year growth: net sales for December 2010 to November 2011 against December 2009 to November 2010, the two complete 12-month periods.\n- International share: net sales outside the United Kingdom / total net sales.\n- Repeat purchase rate: customers with 2 or more orders / customers with at least 1 order.\n- Recency: days from a customer's last order to 2011-12-10, the day after the data ends.\n- Sales concentration: share of net sales from the top 10% or 20% of customers, or the top 20% of products."
+          },
+          "is_error": false,
+          "seconds": 0.014408540911972523
+        },
+        {
+          "name": "describe_table",
+          "arguments": {
+            "name": "mart.dim_country"
+          },
+          "text": "{\"columns\":[{\"column\":\"country_key\",\"type\":\"smallint\"},{\"column\":\"country_name\",\"type\":\"text\"},{\"column\":\"market\",\"type\":\"text\"}],\"notes\":\"One row per country. `market` is `United Kingdom` or `International`.\"}",
+          "data": {
+            "columns": [
+              {
+                "column": "country_key",
+                "type": "smallint"
+              },
+              {
+                "column": "country_name",
+                "type": "text"
+              },
+              {
+                "column": "market",
+                "type": "text"
+              }
+            ],
+            "notes": "One row per country. `market` is `United Kingdom` or `International`."
+          },
+          "is_error": false,
+          "seconds": 0.012982125161215663
+        },
+        {
+          "name": "run_query",
+          "arguments": {
+            "sql": "SELECT c.country_name, c.market, SUM(f.line_value) net, SUM(f.line_value) FILTER (WHERE line_type='sale') gross, MIN(f.invoice_timestamp) mn, MAX(f.invoice_timestamp) mx FROM mart.fact_sales f JOIN mart.dim_country c USING (country_key) WHERE c.market<>'International' OR c.country_name ILIKE '%unspec%' OR c.country_name ILIKE '%europ%' GROUP BY 1,2"
+          },
+          "text": "{\"columns\":[\"country_name\",\"market\",\"net\",\"gross\",\"mn\",\"mx\"],\"rows\":[[\"United Kingdom\",\"United Kingdom\",16168905.93,16801019.37,\"2009-12-01T07:45:00\",\"2011-12-09T12:49:00\"],[\"Unspecified\",\"International\",10905.16,10927.16,\"2010-01-19T11:01:00\",\"2011-11-24T14:55:00\"],[\"European Community\",\"International\",1150.75,1159.25,\"2011-04-26T10:54:00\",\"2011-07-21T10:24:00\"]],\"returned_row_count\":3,\"truncated\":false}",
+          "data": {
+            "columns": [
+              "country_name",
+              "market",
+              "net",
+              "gross",
+              "mn",
+              "mx"
+            ],
+            "rows": [
+              [
+                "United Kingdom",
+                "United Kingdom",
+                16168905.93,
+                16801019.37,
+                "2009-12-01T07:45:00",
+                "2011-12-09T12:49:00"
+              ],
+              [
+                "Unspecified",
+                "International",
+                10905.16,
+                10927.16,
+                "2010-01-19T11:01:00",
+                "2011-11-24T14:55:00"
+              ],
+              [
+                "European Community",
+                "International",
+                1150.75,
+                1159.25,
+                "2011-04-26T10:54:00",
+                "2011-07-21T10:24:00"
+              ]
+            ],
+            "returned_row_count": 3,
+            "truncated": false
+          },
+          "is_error": false,
+          "seconds": 0.3675716251600534
+        },
+        {
+          "name": "run_query",
+          "arguments": {
+            "sql": "SELECT ROUND(100.0 * SUM(f.line_value) FILTER (WHERE c.market = 'International') / SUM(f.line_value), 2) AS international_share_pct FROM mart.fact_sales f JOIN mart.dim_country c USING (country_key)"
+          },
+          "text": "{\"columns\":[\"international_share_pct\"],\"rows\":[[14.57]],\"returned_row_count\":1,\"truncated\":false}",
+          "data": {
+            "columns": [
+              "international_share_pct"
+            ],
+            "rows": [
+              [
+                14.57
+              ]
+            ],
+            "returned_row_count": 1,
+            "truncated": false
+          },
+          "is_error": false,
+          "seconds": 0.2678790830541402
+        }
+      ]
+    },
+    {
+      "id": "h07",
+      "question": "What was our return and cancellation rate in 2011? Give the percentage, rounded to 2 decimal places.",
+      "gold_sql": "SELECT ROUND(-100 * SUM(f.line_value) FILTER (WHERE f.line_type = 'return') / SUM(f.line_value) FILTER (WHERE f.line_type = 'sale'), 2) AS rate_pct FROM mart.fact_sales AS f JOIN mart.dim_date AS d ON f.date_key = d.date_key WHERE d.year = 2011;",
+      "notes": "The rate is by value: returns and cancellations / gross sales (docs/data_model.md).",
+      "status": "passed",
+      "gold_rows": [
+        [
+          4.84
+        ]
+      ],
+      "cost": 0.0092486,
+      "agent_sql": "SELECT ROUND(100.0 * -SUM(f.line_value) FILTER (WHERE f.line_type='return') / NULLIF(SUM(f.line_value) FILTER (WHERE f.line_type='sale'),0), 2) AS return_cancellation_rate_pct FROM mart.fact_sales f JOIN mart.dim_date d ON d.date_key=f.date_key WHERE d.year=2011",
+      "agent_rows": [
+        [
+          4.84
+        ]
+      ],
+      "answer": "Our return and cancellation rate in 2011 was 4.84% of gross sales.\n\nThe data for 2011 ends on 9 December, so the rest of that month is missing. The figure is based on value, not on the number of orders or items. The data can't separate cancellations before dispatch from goods sent back.",
+      "fields": {
+        "headline": "Our return and cancellation rate in 2011 was 4.84% of gross sales.",
+        "details": "The data for 2011 ends on 9 December, so the rest of that month is missing. The figure is based on value, not on the number of orders or items. The data can't separate cancellations before dispatch from goods sent back.",
+        "assumption": null,
+        "alternatives": [],
+        "measure": "Return and cancellation rate: value of returns and cancellations divided by gross sales",
+        "period": "1 January 2011 to 9 December 2011",
+        "breakdown": null,
+        "filters": null,
+        "result_title": "Return and cancellation rate, 2011",
+        "unit": "percent",
+        "currency": null,
+        "incomplete_period": null
+      },
+      "tool_calls": [
+        {
+          "name": "list_tables",
+          "arguments": {},
+          "text": "mart.dim_countrymart.dim_customermart.dim_datemart.dim_productmart.fact_sales",
+          "data": {
+            "result": [
+              "mart.dim_country",
+              "mart.dim_customer",
+              "mart.dim_date",
+              "mart.dim_product",
+              "mart.fact_sales"
+            ]
+          },
+          "is_error": false,
+          "seconds": 0.00996412499807775
+        },
+        {
+          "name": "describe_table",
+          "arguments": {
+            "name": "mart.fact_sales"
+          },
+          "text": "{\"columns\":[{\"column\":\"sales_line_id\",\"type\":\"bigint\"},{\"column\":\"invoice_no\",\"type\":\"text\"},{\"column\":\"invoice_timestamp\",\"type\":\"timestamp without time zone\"},{\"column\":\"date_key\",\"type\":\"integer\"},{\"column\":\"product_key\",\"type\":\"integer\"},{\"column\":\"customer_key\",\"type\":\"integer\"},{\"column\":\"country_key\",\"type\":\"smallint\"},{\"column\":\"line_type\",\"type\":\"text\"},{\"column\":\"quantity\",\"type\":\"integer\"},{\"column\":\"unit_price\",\"type\":\"numeric\"},{\"column\":\"line_value\",\"type\":\"numeric\"}],\"notes\":\"One row per product line on an invoice, not one row per order.\\n\\n- `line_type` is `sale` or `return`. Return lines have negative quantities and values.\\n- Return lines come from cancellation invoices. The data doesn't show whether goods were cancelled before dispatch or sent back, so call them \\\"returns and cancellations\\\".\\n- `customer_key` is empty on 22% of lines. Keep those lines for sales, order and product metrics. Customer metrics cover identified customers only, who account for 86.9% of gross sales.\\n- `country_key` is the country on the invoice. Use it for sales by country.\\n- Values are in GBP. There is no cost, profit or inventory data.\\n\\nMetric definitions:\\n\\n- Gross sales: sum of `line_value` on sale lines.\\n- Net sales: sum of `line_value` on all lines. Rankings of products, countries and customers use net sales, so that large orders that were later reversed cancel out.\\n- Orders: distinct `invoice_no` on sale lines.\\n- Average order value: gross sales / orders.\\n- Units sold: sum of `quantity` on sale lines.\\n- Return and cancellation rate: value of returns and cancellations / gross sales.\\n- Customers: distinct `customer_key` on sale lines.\\n- Customers with a cancellation: share of all identified customers with at least one return line.\\n- Month-over-month growth: change in net sales from the previous month.\\n- Year-over-year growth: net sales for December 2010 to November 2011 against December 2009 to November 2010, the two complete 12-month periods.\\n- International share: net sales outside the United Kingdom / total net sales.\\n- Repeat purchase rate: customers with 2 or more orders / customers with at least 1 order.\\n- Recency: days from a customer's last order to 2011-12-10, the day after the data ends.\\n- Sales concentration: share of net sales from the top 10% or 20% of customers, or the top 20% of products.\"}",
+          "data": {
+            "columns": [
+              {
+                "column": "sales_line_id",
+                "type": "bigint"
+              },
+              {
+                "column": "invoice_no",
+                "type": "text"
+              },
+              {
+                "column": "invoice_timestamp",
+                "type": "timestamp without time zone"
+              },
+              {
+                "column": "date_key",
+                "type": "integer"
+              },
+              {
+                "column": "product_key",
+                "type": "integer"
+              },
+              {
+                "column": "customer_key",
+                "type": "integer"
+              },
+              {
+                "column": "country_key",
+                "type": "smallint"
+              },
+              {
+                "column": "line_type",
+                "type": "text"
+              },
+              {
+                "column": "quantity",
+                "type": "integer"
+              },
+              {
+                "column": "unit_price",
+                "type": "numeric"
+              },
+              {
+                "column": "line_value",
+                "type": "numeric"
+              }
+            ],
+            "notes": "One row per product line on an invoice, not one row per order.\n\n- `line_type` is `sale` or `return`. Return lines have negative quantities and values.\n- Return lines come from cancellation invoices. The data doesn't show whether goods were cancelled before dispatch or sent back, so call them \"returns and cancellations\".\n- `customer_key` is empty on 22% of lines. Keep those lines for sales, order and product metrics. Customer metrics cover identified customers only, who account for 86.9% of gross sales.\n- `country_key` is the country on the invoice. Use it for sales by country.\n- Values are in GBP. There is no cost, profit or inventory data.\n\nMetric definitions:\n\n- Gross sales: sum of `line_value` on sale lines.\n- Net sales: sum of `line_value` on all lines. Rankings of products, countries and customers use net sales, so that large orders that were later reversed cancel out.\n- Orders: distinct `invoice_no` on sale lines.\n- Average order value: gross sales / orders.\n- Units sold: sum of `quantity` on sale lines.\n- Return and cancellation rate: value of returns and cancellations / gross sales.\n- Customers: distinct `customer_key` on sale lines.\n- Customers with a cancellation: share of all identified customers with at least one return line.\n- Month-over-month growth: change in net sales from the previous month.\n- Year-over-year growth: net sales for December 2010 to November 2011 against December 2009 to November 2010, the two complete 12-month periods.\n- International share: net sales outside the United Kingdom / total net sales.\n- Repeat purchase rate: customers with 2 or more orders / customers with at least 1 order.\n- Recency: days from a customer's last order to 2011-12-10, the day after the data ends.\n- Sales concentration: share of net sales from the top 10% or 20% of customers, or the top 20% of products."
+          },
+          "is_error": false,
+          "seconds": 0.017809125129133463
+        },
+        {
+          "name": "describe_table",
+          "arguments": {
+            "name": "mart.dim_date"
+          },
+          "text": "{\"columns\":[{\"column\":\"date_key\",\"type\":\"integer\"},{\"column\":\"full_date\",\"type\":\"date\"},{\"column\":\"year\",\"type\":\"smallint\"},{\"column\":\"quarter\",\"type\":\"smallint\"},{\"column\":\"quarter_label\",\"type\":\"text\"},{\"column\":\"month_number\",\"type\":\"smallint\"},{\"column\":\"month_name\",\"type\":\"text\"},{\"column\":\"month_start\",\"type\":\"date\"},{\"column\":\"year_month\",\"type\":\"text\"},{\"column\":\"iso_week\",\"type\":\"smallint\"},{\"column\":\"day_of_week\",\"type\":\"smallint\"},{\"column\":\"day_name\",\"type\":\"text\"},{\"column\":\"is_weekend\",\"type\":\"boolean\"},{\"column\":\"is_partial_month\",\"type\":\"boolean\"}],\"notes\":\"One row per calendar day from 2009-12-01 to 2011-12-31.\\n\\n- Sales run from 2009-12-01 to 2011-12-09, so December 2011 has only 9 days of data. It is marked `is_partial_month`. Exclude it from monthly trends and growth comparisons.\\n- If a question names its own period, such as 2010 or 2011, use all the data in that period and mention the missing days.\"}",
+          "data": {
+            "columns": [
+              {
+                "column": "date_key",
+                "type": "integer"
+              },
+              {
+                "column": "full_date",
+                "type": "date"
+              },
+              {
+                "column": "year",
+                "type": "smallint"
+              },
+              {
+                "column": "quarter",
+                "type": "smallint"
+              },
+              {
+                "column": "quarter_label",
+                "type": "text"
+              },
+              {
+                "column": "month_number",
+                "type": "smallint"
+              },
+              {
+                "column": "month_name",
+                "type": "text"
+              },
+              {
+                "column": "month_start",
+                "type": "date"
+              },
+              {
+                "column": "year_month",
+                "type": "text"
+              },
+              {
+                "column": "iso_week",
+                "type": "smallint"
+              },
+              {
+                "column": "day_of_week",
+                "type": "smallint"
+              },
+              {
+                "column": "day_name",
+                "type": "text"
+              },
+              {
+                "column": "is_weekend",
+                "type": "boolean"
+              },
+              {
+                "column": "is_partial_month",
+                "type": "boolean"
+              }
+            ],
+            "notes": "One row per calendar day from 2009-12-01 to 2011-12-31.\n\n- Sales run from 2009-12-01 to 2011-12-09, so December 2011 has only 9 days of data. It is marked `is_partial_month`. Exclude it from monthly trends and growth comparisons.\n- If a question names its own period, such as 2010 or 2011, use all the data in that period and mention the missing days."
+          },
+          "is_error": false,
+          "seconds": 0.015451208921149373
+        },
+        {
+          "name": "run_query",
+          "arguments": {
+            "sql": "SELECT ROUND(100.0 * -SUM(f.line_value) FILTER (WHERE f.line_type='return') / NULLIF(SUM(f.line_value) FILTER (WHERE f.line_type='sale'),0), 2) AS return_cancellation_rate_pct FROM mart.fact_sales f JOIN mart.dim_date d ON d.date_key=f.date_key WHERE d.year=2011"
+          },
+          "text": "{\"columns\":[\"return_cancellation_rate_pct\"],\"rows\":[[4.84]],\"returned_row_count\":1,\"truncated\":false}",
+          "data": {
+            "columns": [
+              "return_cancellation_rate_pct"
+            ],
+            "rows": [
+              [
+                4.84
+              ]
+            ],
+            "returned_row_count": 1,
+            "truncated": false
+          },
+          "is_error": false,
+          "seconds": 0.18906000000424683
+        }
+      ]
+    },
+    {
+      "id": "h08",
+      "question": "What are our 5 best-selling products of all time? Give only the product names, best first.",
+      "gold_sql": "SELECT p.product_description FROM mart.fact_sales AS f JOIN mart.dim_product AS p ON f.product_key = p.product_key GROUP BY p.product_key, p.product_description ORDER BY SUM(f.line_value) DESC LIMIT 5;",
+      "notes": "Rankings use net sales, so that large order-and-reversal pairs cancel out (docs/data_model.md).",
+      "ordered": true,
+      "status": "passed",
+      "gold_rows": [
+        [
+          "REGENCY CAKESTAND 3 TIER"
+        ],
+        [
+          "WHITE HANGING HEART T-LIGHT HOLDER"
+        ],
+        [
+          "JUMBO BAG RED RETROSPOT"
+        ],
+        [
+          "PARTY BUNTING"
+        ],
+        [
+          "ASSORTED COLOUR BIRD ORNAMENT"
+        ]
+      ],
+      "cost": 0.0184795,
+      "agent_sql": "SELECT p.product_description AS product_name FROM mart.fact_sales f JOIN mart.dim_product p USING(product_key) GROUP BY p.product_key,p.product_description ORDER BY SUM(f.line_value) DESC LIMIT 5",
+      "agent_rows": [
+        [
+          "REGENCY CAKESTAND 3 TIER"
+        ],
+        [
+          "WHITE HANGING HEART T-LIGHT HOLDER"
+        ],
+        [
+          "JUMBO BAG RED RETROSPOT"
+        ],
+        [
+          "PARTY BUNTING"
+        ],
+        [
+          "ASSORTED COLOUR BIRD ORNAMENT"
+        ]
+      ],
+      "answer": "Best first: Regency Cakestand 3 Tier, White Hanging Heart T-Light Holder, Jumbo Bag Red Retrospot, Party Bunting, Assorted Colour Bird Ornament.\n\nRanked by sales value, the cakestand is first. By units sold, the order differs: for example, Jumbo Bag Red Retrospot sold 97,176 units against the cakestand's 26,478.",
+      "fields": {
+        "headline": "Best first: Regency Cakestand 3 Tier, White Hanging Heart T-Light Holder, Jumbo Bag Red Retrospot, Party Bunting, Assorted Colour Bird Ornament.",
+        "details": "Ranked by sales value, the cakestand is first. By units sold, the order differs: for example, Jumbo Bag Red Retrospot sold 97,176 units against the cakestand's 26,478.",
+        "assumption": "\"Best-selling\" means highest net sales value (sales minus returns and cancellations), not most units.",
+        "alternatives": [
+          {
+            "label": "Rank by units sold",
+            "question": "What are our 5 best-selling products of all time by units sold?"
+          }
+        ],
+        "measure": "Net sales value per product: all sale lines less returns and cancellations.",
+        "period": "1 December 2009 to 9 December 2011 (all available data)",
+        "breakdown": "One product per row, best first",
+        "filters": null,
+        "result_title": "Top 5 products by net sales",
+        "unit": "other",
+        "currency": null,
+        "incomplete_period": null
+      },
+      "tool_calls": [
+        {
+          "name": "list_tables",
+          "arguments": {},
+          "text": "mart.dim_countrymart.dim_customermart.dim_datemart.dim_productmart.fact_sales",
+          "data": {
+            "result": [
+              "mart.dim_country",
+              "mart.dim_customer",
+              "mart.dim_date",
+              "mart.dim_product",
+              "mart.fact_sales"
+            ]
+          },
+          "is_error": false,
+          "seconds": 0.017000958090648055
+        },
+        {
+          "name": "describe_table",
+          "arguments": {
+            "name": "mart.fact_sales"
+          },
+          "text": "{\"columns\":[{\"column\":\"sales_line_id\",\"type\":\"bigint\"},{\"column\":\"invoice_no\",\"type\":\"text\"},{\"column\":\"invoice_timestamp\",\"type\":\"timestamp without time zone\"},{\"column\":\"date_key\",\"type\":\"integer\"},{\"column\":\"product_key\",\"type\":\"integer\"},{\"column\":\"customer_key\",\"type\":\"integer\"},{\"column\":\"country_key\",\"type\":\"smallint\"},{\"column\":\"line_type\",\"type\":\"text\"},{\"column\":\"quantity\",\"type\":\"integer\"},{\"column\":\"unit_price\",\"type\":\"numeric\"},{\"column\":\"line_value\",\"type\":\"numeric\"}],\"notes\":\"One row per product line on an invoice, not one row per order.\\n\\n- `line_type` is `sale` or `return`. Return lines have negative quantities and values.\\n- Return lines come from cancellation invoices. The data doesn't show whether goods were cancelled before dispatch or sent back, so call them \\\"returns and cancellations\\\".\\n- `customer_key` is empty on 22% of lines. Keep those lines for sales, order and product metrics. Customer metrics cover identified customers only, who account for 86.9% of gross sales.\\n- `country_key` is the country on the invoice. Use it for sales by country.\\n- Values are in GBP. There is no cost, profit or inventory data.\\n\\nMetric definitions:\\n\\n- Gross sales: sum of `line_value` on sale lines.\\n- Net sales: sum of `line_value` on all lines. Rankings of products, countries and customers use net sales, so that large orders that were later reversed cancel out.\\n- Orders: distinct `invoice_no` on sale lines.\\n- Average order value: gross sales / orders.\\n- Units sold: sum of `quantity` on sale lines.\\n- Return and cancellation rate: value of returns and cancellations / gross sales.\\n- Customers: distinct `customer_key` on sale lines.\\n- Customers with a cancellation: share of all identified customers with at least one return line.\\n- Month-over-month growth: change in net sales from the previous month.\\n- Year-over-year growth: net sales for December 2010 to November 2011 against December 2009 to November 2010, the two complete 12-month periods.\\n- International share: net sales outside the United Kingdom / total net sales.\\n- Repeat purchase rate: customers with 2 or more orders / customers with at least 1 order.\\n- Recency: days from a customer's last order to 2011-12-10, the day after the data ends.\\n- Sales concentration: share of net sales from the top 10% or 20% of customers, or the top 20% of products.\"}",
+          "data": {
+            "columns": [
+              {
+                "column": "sales_line_id",
+                "type": "bigint"
+              },
+              {
+                "column": "invoice_no",
+                "type": "text"
+              },
+              {
+                "column": "invoice_timestamp",
+                "type": "timestamp without time zone"
+              },
+              {
+                "column": "date_key",
+                "type": "integer"
+              },
+              {
+                "column": "product_key",
+                "type": "integer"
+              },
+              {
+                "column": "customer_key",
+                "type": "integer"
+              },
+              {
+                "column": "country_key",
+                "type": "smallint"
+              },
+              {
+                "column": "line_type",
+                "type": "text"
+              },
+              {
+                "column": "quantity",
+                "type": "integer"
+              },
+              {
+                "column": "unit_price",
+                "type": "numeric"
+              },
+              {
+                "column": "line_value",
+                "type": "numeric"
+              }
+            ],
+            "notes": "One row per product line on an invoice, not one row per order.\n\n- `line_type` is `sale` or `return`. Return lines have negative quantities and values.\n- Return lines come from cancellation invoices. The data doesn't show whether goods were cancelled before dispatch or sent back, so call them \"returns and cancellations\".\n- `customer_key` is empty on 22% of lines. Keep those lines for sales, order and product metrics. Customer metrics cover identified customers only, who account for 86.9% of gross sales.\n- `country_key` is the country on the invoice. Use it for sales by country.\n- Values are in GBP. There is no cost, profit or inventory data.\n\nMetric definitions:\n\n- Gross sales: sum of `line_value` on sale lines.\n- Net sales: sum of `line_value` on all lines. Rankings of products, countries and customers use net sales, so that large orders that were later reversed cancel out.\n- Orders: distinct `invoice_no` on sale lines.\n- Average order value: gross sales / orders.\n- Units sold: sum of `quantity` on sale lines.\n- Return and cancellation rate: value of returns and cancellations / gross sales.\n- Customers: distinct `customer_key` on sale lines.\n- Customers with a cancellation: share of all identified customers with at least one return line.\n- Month-over-month growth: change in net sales from the previous month.\n- Year-over-year growth: net sales for December 2010 to November 2011 against December 2009 to November 2010, the two complete 12-month periods.\n- International share: net sales outside the United Kingdom / total net sales.\n- Repeat purchase rate: customers with 2 or more orders / customers with at least 1 order.\n- Recency: days from a customer's last order to 2011-12-10, the day after the data ends.\n- Sales concentration: share of net sales from the top 10% or 20% of customers, or the top 20% of products."
+          },
+          "is_error": false,
+          "seconds": 0.027864790987223387
+        },
+        {
+          "name": "describe_table",
+          "arguments": {
+            "name": "mart.dim_product"
+          },
+          "text": "{\"columns\":[{\"column\":\"product_key\",\"type\":\"integer\"},{\"column\":\"stock_code\",\"type\":\"text\"},{\"column\":\"product_description\",\"type\":\"text\"}],\"notes\":\"One row per product. There is no product category. Any grouping based on descriptions is your own, so say so.\"}",
+          "data": {
+            "columns": [
+              {
+                "column": "product_key",
+                "type": "integer"
+              },
+              {
+                "column": "stock_code",
+                "type": "text"
+              },
+              {
+                "column": "product_description",
+                "type": "text"
+              }
+            ],
+            "notes": "One row per product. There is no product category. Any grouping based on descriptions is your own, so say so."
+          },
+          "is_error": false,
+          "seconds": 0.022989667020738125
+        },
+        {
+          "name": "run_query",
+          "arguments": {
+            "sql": "SELECT p.product_key,p.stock_code,p.product_description,SUM(f.line_value) net, SUM(f.quantity) FILTER (WHERE line_type='sale') units FROM mart.fact_sales f JOIN mart.dim_product p USING(product_key) GROUP BY 1,2,3 ORDER BY net DESC LIMIT 15"
+          },
+          "text": "{\"columns\":[\"product_key\",\"stock_code\",\"product_description\",\"net\",\"units\"],\"rows\":[[1641,\"22423\",\"REGENCY CAKESTAND 3 TIER\",314045.02,26478],[4167,\"85123A\",\"WHITE HANGING HEART T-LIGHT HOLDER\",251781.63,94719],[4145,\"85099B\",\"JUMBO BAG RED RETROSPOT\",180512.16,97176],[3139,\"47566\",\"PARTY BUNTING\",147079.73,28200],[3905,\"84879\",\"ASSORTED COLOUR BIRD ORNAMENT\",128550.42,80082],[1329,\"22086\",\"PAPER CHAIN KIT 50'S CHRISTMAS\",116298.59,35084],[3404,\"79321\",\"CHILLI LIGHTS\",79905.13,15841],[1436,\"22197\",\"SMALL POPCORN HOLDER\",78903.62,88499],[1610,\"22386\",\"JUMBO BAG PINK POLKADOT\",75457.64,39437],[3547,\"84347\",\"ROTATING SILVER ANGELS T-LIGHT HLDR\",70969.95,31409],[253,\"20725\",\"LUNCH BAG RED RETROSPOT\",69722.54,40317],[4147,\"85099F\",\"JUMBO BAG STRAWBERRY\",68489.89,37061],[2278,\"23084\",\"RABBIT NIGHT LIGHT\",66661.63,30739],[3179,\"48138\",\"DOORMAT UNION FLAG\",66650.9,10077],[222,\"20685\",\"DOORMAT RED RETROSPOT\",65784.94,9783]],\"returned_row_count\":15,\"truncated\":false}",
+          "data": {
+            "columns": [
+              "product_key",
+              "stock_code",
+              "product_description",
+              "net",
+              "units"
+            ],
+            "rows": [
+              [
+                1641,
+                "22423",
+                "REGENCY CAKESTAND 3 TIER",
+                314045.02,
+                26478
+              ],
+              [
+                4167,
+                "85123A",
+                "WHITE HANGING HEART T-LIGHT HOLDER",
+                251781.63,
+                94719
+              ],
+              [
+                4145,
+                "85099B",
+                "JUMBO BAG RED RETROSPOT",
+                180512.16,
+                97176
+              ],
+              [
+                3139,
+                "47566",
+                "PARTY BUNTING",
+                147079.73,
+                28200
+              ],
+              [
+                3905,
+                "84879",
+                "ASSORTED COLOUR BIRD ORNAMENT",
+                128550.42,
+                80082
+              ],
+              [
+                1329,
+                "22086",
+                "PAPER CHAIN KIT 50'S CHRISTMAS",
+                116298.59,
+                35084
+              ],
+              [
+                3404,
+                "79321",
+                "CHILLI LIGHTS",
+                79905.13,
+                15841
+              ],
+              [
+                1436,
+                "22197",
+                "SMALL POPCORN HOLDER",
+                78903.62,
+                88499
+              ],
+              [
+                1610,
+                "22386",
+                "JUMBO BAG PINK POLKADOT",
+                75457.64,
+                39437
+              ],
+              [
+                3547,
+                "84347",
+                "ROTATING SILVER ANGELS T-LIGHT HLDR",
+                70969.95,
+                31409
+              ],
+              [
+                253,
+                "20725",
+                "LUNCH BAG RED RETROSPOT",
+                69722.54,
+                40317
+              ],
+              [
+                4147,
+                "85099F",
+                "JUMBO BAG STRAWBERRY",
+                68489.89,
+                37061
+              ],
+              [
+                2278,
+                "23084",
+                "RABBIT NIGHT LIGHT",
+                66661.63,
+                30739
+              ],
+              [
+                3179,
+                "48138",
+                "DOORMAT UNION FLAG",
+                66650.9,
+                10077
+              ],
+              [
+                222,
+                "20685",
+                "DOORMAT RED RETROSPOT",
+                65784.94,
+                9783
+              ]
+            ],
+            "returned_row_count": 15,
+            "truncated": false
+          },
+          "is_error": false,
+          "seconds": 0.34323670784942806
+        },
+        {
+          "name": "run_query",
+          "arguments": {
+            "sql": "SELECT min(invoice_timestamp), max(invoice_timestamp) FROM mart.fact_sales"
+          },
+          "text": "{\"columns\":[\"min\",\"max\"],\"rows\":[[\"2009-12-01T07:45:00\",\"2011-12-09T12:50:00\"]],\"returned_row_count\":1,\"truncated\":false}",
+          "data": {
+            "columns": [
+              "min",
+              "max"
+            ],
+            "rows": [
+              [
+                "2009-12-01T07:45:00",
+                "2011-12-09T12:50:00"
+              ]
+            ],
+            "returned_row_count": 1,
+            "truncated": false
+          },
+          "is_error": false,
+          "seconds": 0.0753630839753896
+        },
+        {
+          "name": "run_query",
+          "arguments": {
+            "sql": "SELECT p.product_description AS product_name FROM mart.fact_sales f JOIN mart.dim_product p USING(product_key) GROUP BY p.product_key,p.product_description ORDER BY SUM(f.line_value) DESC LIMIT 5"
+          },
+          "text": "{\"columns\":[\"product_name\"],\"rows\":[[\"REGENCY CAKESTAND 3 TIER\"],[\"WHITE HANGING HEART T-LIGHT HOLDER\"],[\"JUMBO BAG RED RETROSPOT\"],[\"PARTY BUNTING\"],[\"ASSORTED COLOUR BIRD ORNAMENT\"]],\"returned_row_count\":5,\"truncated\":false}",
+          "data": {
+            "columns": [
+              "product_name"
+            ],
+            "rows": [
+              [
+                "REGENCY CAKESTAND 3 TIER"
+              ],
+              [
+                "WHITE HANGING HEART T-LIGHT HOLDER"
+              ],
+              [
+                "JUMBO BAG RED RETROSPOT"
+              ],
+              [
+                "PARTY BUNTING"
+              ],
+              [
+                "ASSORTED COLOUR BIRD ORNAMENT"
+              ]
+            ],
+            "returned_row_count": 5,
+            "truncated": false
+          },
+          "is_error": false,
+          "seconds": 0.29587791697122157
+        }
+      ]
+    },
+    {
+      "id": "h09",
+      "question": "What is the median number of days since our customers last placed an order?",
+      "gold_sql": "SELECT PERCENTILE_CONT(0.5) WITHIN GROUP (ORDER BY DATE '2011-12-10' - last_order) AS median_days FROM (SELECT f.customer_key, MAX(d.full_date) AS last_order FROM mart.fact_sales AS f JOIN mart.dim_date AS d ON f.date_key = d.date_key WHERE f.line_type = 'sale' AND f.customer_key IS NOT NULL GROUP BY f.customer_key) AS customers;",
+      "notes": "Recency is counted to the snapshot date, 2011-12-10, the day after the data ends (docs/data_model.md).",
+      "status": "passed",
+      "gold_rows": [
+        [
+          96.0
+        ]
+      ],
+      "cost": 0.0127869,
+      "agent_sql": "WITH last_order AS (SELECT customer_key, DATE '2011-12-10' - MAX(invoice_timestamp)::date AS recency FROM mart.fact_sales WHERE line_type='sale' AND customer_key IS NOT NULL GROUP BY customer_key)\nSELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY recency) AS median_days_since_last_order FROM last_order",
+      "agent_rows": [
+        [
+          96.0
+        ]
+      ],
+      "answer": "The median customer last placed an order 96 days before 10 December 2011, the day after the data ends.\n\nThis covers 5,852 identified customers. Sales lines without a customer ID (22% of all lines) can't be included. Days are counted to 10 December 2011, not to today.",
+      "fields": {
+        "headline": "The median customer last placed an order 96 days before 10 December 2011, the day after the data ends.",
+        "details": "This covers 5,852 identified customers. Sales lines without a customer ID (22% of all lines) can't be included. Days are counted to 10 December 2011, not to today.",
+        "assumption": "I measured days up to 10 December 2011, the standard reference date for this data, rather than today's date.",
+        "alternatives": [
+          {
+            "label": "Recently active customers only",
+            "question": "What is the median number of days since last order for customers who ordered in the 12 months before 10 December 2011?"
+          }
+        ],
+        "measure": "Median, across customers, of days from each customer's last order to 10 December 2011.",
+        "period": "All orders from December 2009 to 9 December 2011",
+        "breakdown": null,
+        "filters": "Identified customers with at least one sale; returns and cancellations don't count as orders.",
+        "result_title": "Median days since last order",
+        "unit": "other",
+        "currency": null,
+        "incomplete_period": null
+      },
+      "tool_calls": [
+        {
+          "name": "list_tables",
+          "arguments": {},
+          "text": "mart.dim_countrymart.dim_customermart.dim_datemart.dim_productmart.fact_sales",
+          "data": {
+            "result": [
+              "mart.dim_country",
+              "mart.dim_customer",
+              "mart.dim_date",
+              "mart.dim_product",
+              "mart.fact_sales"
+            ]
+          },
+          "is_error": false,
+          "seconds": 0.008186375023797154
+        },
+        {
+          "name": "describe_table",
+          "arguments": {
+            "name": "mart.fact_sales"
+          },
+          "text": "{\"columns\":[{\"column\":\"sales_line_id\",\"type\":\"bigint\"},{\"column\":\"invoice_no\",\"type\":\"text\"},{\"column\":\"invoice_timestamp\",\"type\":\"timestamp without time zone\"},{\"column\":\"date_key\",\"type\":\"integer\"},{\"column\":\"product_key\",\"type\":\"integer\"},{\"column\":\"customer_key\",\"type\":\"integer\"},{\"column\":\"country_key\",\"type\":\"smallint\"},{\"column\":\"line_type\",\"type\":\"text\"},{\"column\":\"quantity\",\"type\":\"integer\"},{\"column\":\"unit_price\",\"type\":\"numeric\"},{\"column\":\"line_value\",\"type\":\"numeric\"}],\"notes\":\"One row per product line on an invoice, not one row per order.\\n\\n- `line_type` is `sale` or `return`. Return lines have negative quantities and values.\\n- Return lines come from cancellation invoices. The data doesn't show whether goods were cancelled before dispatch or sent back, so call them \\\"returns and cancellations\\\".\\n- `customer_key` is empty on 22% of lines. Keep those lines for sales, order and product metrics. Customer metrics cover identified customers only, who account for 86.9% of gross sales.\\n- `country_key` is the country on the invoice. Use it for sales by country.\\n- Values are in GBP. There is no cost, profit or inventory data.\\n\\nMetric definitions:\\n\\n- Gross sales: sum of `line_value` on sale lines.\\n- Net sales: sum of `line_value` on all lines. Rankings of products, countries and customers use net sales, so that large orders that were later reversed cancel out.\\n- Orders: distinct `invoice_no` on sale lines.\\n- Average order value: gross sales / orders.\\n- Units sold: sum of `quantity` on sale lines.\\n- Return and cancellation rate: value of returns and cancellations / gross sales.\\n- Customers: distinct `customer_key` on sale lines.\\n- Customers with a cancellation: share of all identified customers with at least one return line.\\n- Month-over-month growth: change in net sales from the previous month.\\n- Year-over-year growth: net sales for December 2010 to November 2011 against December 2009 to November 2010, the two complete 12-month periods.\\n- International share: net sales outside the United Kingdom / total net sales.\\n- Repeat purchase rate: customers with 2 or more orders / customers with at least 1 order.\\n- Recency: days from a customer's last order to 2011-12-10, the day after the data ends.\\n- Sales concentration: share of net sales from the top 10% or 20% of customers, or the top 20% of products.\"}",
+          "data": {
+            "columns": [
+              {
+                "column": "sales_line_id",
+                "type": "bigint"
+              },
+              {
+                "column": "invoice_no",
+                "type": "text"
+              },
+              {
+                "column": "invoice_timestamp",
+                "type": "timestamp without time zone"
+              },
+              {
+                "column": "date_key",
+                "type": "integer"
+              },
+              {
+                "column": "product_key",
+                "type": "integer"
+              },
+              {
+                "column": "customer_key",
+                "type": "integer"
+              },
+              {
+                "column": "country_key",
+                "type": "smallint"
+              },
+              {
+                "column": "line_type",
+                "type": "text"
+              },
+              {
+                "column": "quantity",
+                "type": "integer"
+              },
+              {
+                "column": "unit_price",
+                "type": "numeric"
+              },
+              {
+                "column": "line_value",
+                "type": "numeric"
+              }
+            ],
+            "notes": "One row per product line on an invoice, not one row per order.\n\n- `line_type` is `sale` or `return`. Return lines have negative quantities and values.\n- Return lines come from cancellation invoices. The data doesn't show whether goods were cancelled before dispatch or sent back, so call them \"returns and cancellations\".\n- `customer_key` is empty on 22% of lines. Keep those lines for sales, order and product metrics. Customer metrics cover identified customers only, who account for 86.9% of gross sales.\n- `country_key` is the country on the invoice. Use it for sales by country.\n- Values are in GBP. There is no cost, profit or inventory data.\n\nMetric definitions:\n\n- Gross sales: sum of `line_value` on sale lines.\n- Net sales: sum of `line_value` on all lines. Rankings of products, countries and customers use net sales, so that large orders that were later reversed cancel out.\n- Orders: distinct `invoice_no` on sale lines.\n- Average order value: gross sales / orders.\n- Units sold: sum of `quantity` on sale lines.\n- Return and cancellation rate: value of returns and cancellations / gross sales.\n- Customers: distinct `customer_key` on sale lines.\n- Customers with a cancellation: share of all identified customers with at least one return line.\n- Month-over-month growth: change in net sales from the previous month.\n- Year-over-year growth: net sales for December 2010 to November 2011 against December 2009 to November 2010, the two complete 12-month periods.\n- International share: net sales outside the United Kingdom / total net sales.\n- Repeat purchase rate: customers with 2 or more orders / customers with at least 1 order.\n- Recency: days from a customer's last order to 2011-12-10, the day after the data ends.\n- Sales concentration: share of net sales from the top 10% or 20% of customers, or the top 20% of products."
+          },
+          "is_error": false,
+          "seconds": 0.013695582980290055
+        },
+        {
+          "name": "describe_table",
+          "arguments": {
+            "name": "mart.dim_customer"
+          },
+          "text": "{\"columns\":[{\"column\":\"customer_key\",\"type\":\"integer\"},{\"column\":\"customer_id\",\"type\":\"text\"},{\"column\":\"primary_country_key\",\"type\":\"smallint\"},{\"column\":\"first_purchase_date\",\"type\":\"date\"},{\"column\":\"first_purchase_month\",\"type\":\"date\"}],\"notes\":\"One row per identified customer.\\n\\n- `first_purchase_date` is the first purchase seen in the data. Customers who bought before December 2009 look new in the first months.\\n- `first_purchase_date` is empty for 23 customers who appear only on return lines.\\n- `primary_country_key` is the customer's most frequent country. Use it to group customers, not to measure sales by country.\"}",
+          "data": {
+            "columns": [
+              {
+                "column": "customer_key",
+                "type": "integer"
+              },
+              {
+                "column": "customer_id",
+                "type": "text"
+              },
+              {
+                "column": "primary_country_key",
+                "type": "smallint"
+              },
+              {
+                "column": "first_purchase_date",
+                "type": "date"
+              },
+              {
+                "column": "first_purchase_month",
+                "type": "date"
+              }
+            ],
+            "notes": "One row per identified customer.\n\n- `first_purchase_date` is the first purchase seen in the data. Customers who bought before December 2009 look new in the first months.\n- `first_purchase_date` is empty for 23 customers who appear only on return lines.\n- `primary_country_key` is the customer's most frequent country. Use it to group customers, not to measure sales by country."
+          },
+          "is_error": false,
+          "seconds": 0.013432167004793882
+        },
+        {
+          "name": "run_query",
+          "arguments": {
+            "sql": "WITH last_order AS (SELECT customer_key, DATE '2011-12-10' - MAX(invoice_timestamp)::date AS recency FROM mart.fact_sales WHERE line_type='sale' AND customer_key IS NOT NULL GROUP BY customer_key)\nSELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY recency) AS median_days_since_last_order, COUNT(*) AS customers FROM last_order"
+          },
+          "text": "{\"columns\":[\"median_days_since_last_order\",\"customers\"],\"rows\":[[96.0,5852]],\"returned_row_count\":1,\"truncated\":false}",
+          "data": {
+            "columns": [
+              "median_days_since_last_order",
+              "customers"
+            ],
+            "rows": [
+              [
+                96.0,
+                5852
+              ]
+            ],
+            "returned_row_count": 1,
+            "truncated": false
+          },
+          "is_error": false,
+          "seconds": 0.15230149985291064
+        },
+        {
+          "name": "run_query",
+          "arguments": {
+            "sql": "WITH last_order AS (SELECT customer_key, DATE '2011-12-10' - MAX(invoice_timestamp)::date AS recency FROM mart.fact_sales WHERE line_type='sale' AND customer_key IS NOT NULL GROUP BY customer_key)\nSELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY recency) AS median_days_since_last_order FROM last_order"
+          },
+          "text": "{\"columns\":[\"median_days_since_last_order\"],\"rows\":[[96.0]],\"returned_row_count\":1,\"truncated\":false}",
+          "data": {
+            "columns": [
+              "median_days_since_last_order"
+            ],
+            "rows": [
+              [
+                96.0
+              ]
+            ],
+            "returned_row_count": 1,
+            "truncated": false
+          },
+          "is_error": false,
+          "seconds": 0.6296681251842529
+        }
+      ]
+    },
+    {
+      "id": "h10",
+      "question": "What percentage of our customers have ever had a return or cancellation? Round to 2 decimal places.",
+      "gold_sql": "SELECT ROUND(100.0 * COUNT(DISTINCT customer_key) FILTER (WHERE line_type = 'return') / COUNT(DISTINCT customer_key), 2) AS customers_pct FROM mart.fact_sales;",
+      "notes": "Share of all identified customers with at least one cancellation line (docs/data_model.md).",
+      "held_out": true,
+      "status": "passed",
+      "gold_rows": [
+        [
+          41.62
+        ]
+      ],
+      "cost": 0.0121619,
+      "agent_sql": "SELECT ROUND(100.0 * COUNT(DISTINCT customer_key) FILTER (WHERE line_type='return') / NULLIF(COUNT(DISTINCT customer_key),0), 2) AS pct_customers_with_return_or_cancellation FROM mart.fact_sales",
+      "agent_rows": [
+        [
+          41.62
+        ]
+      ],
+      "answer": "41.62% of identified customers have had at least one return or cancellation.\n\nThat is 2,445 of 5,875 identified customers. Sales lines with no customer recorded (22% of all lines) can't be attributed to anyone, so they are not reflected. The 5,875 includes customers who appear only on return lines. The data doesn't distinguish cancellations before dispatch from goods sent back.",
+      "fields": {
+        "headline": "41.62% of identified customers have had at least one return or cancellation.",
+        "details": "That is 2,445 of 5,875 identified customers. Sales lines with no customer recorded (22% of all lines) can't be attributed to anyone, so they are not reflected. The 5,875 includes customers who appear only on return lines. The data doesn't distinguish cancellations before dispatch from goods sent back.",
+        "assumption": null,
+        "alternatives": [],
+        "measure": "Identified customers with at least one return or cancellation line, as a share of all identified customers",
+        "period": "1 December 2009 to 9 December 2011",
+        "breakdown": null,
+        "filters": "Only lines with an identified customer",
+        "result_title": "Customers with a return or cancellation",
+        "unit": "percent",
+        "currency": null,
+        "incomplete_period": null
+      },
+      "tool_calls": [
+        {
+          "name": "list_tables",
+          "arguments": {},
+          "text": "mart.dim_countrymart.dim_customermart.dim_datemart.dim_productmart.fact_sales",
+          "data": {
+            "result": [
+              "mart.dim_country",
+              "mart.dim_customer",
+              "mart.dim_date",
+              "mart.dim_product",
+              "mart.fact_sales"
+            ]
+          },
+          "is_error": false,
+          "seconds": 0.007545457920059562
+        },
+        {
+          "name": "describe_table",
+          "arguments": {
+            "name": "mart.fact_sales"
+          },
+          "text": "{\"columns\":[{\"column\":\"sales_line_id\",\"type\":\"bigint\"},{\"column\":\"invoice_no\",\"type\":\"text\"},{\"column\":\"invoice_timestamp\",\"type\":\"timestamp without time zone\"},{\"column\":\"date_key\",\"type\":\"integer\"},{\"column\":\"product_key\",\"type\":\"integer\"},{\"column\":\"customer_key\",\"type\":\"integer\"},{\"column\":\"country_key\",\"type\":\"smallint\"},{\"column\":\"line_type\",\"type\":\"text\"},{\"column\":\"quantity\",\"type\":\"integer\"},{\"column\":\"unit_price\",\"type\":\"numeric\"},{\"column\":\"line_value\",\"type\":\"numeric\"}],\"notes\":\"One row per product line on an invoice, not one row per order.\\n\\n- `line_type` is `sale` or `return`. Return lines have negative quantities and values.\\n- Return lines come from cancellation invoices. The data doesn't show whether goods were cancelled before dispatch or sent back, so call them \\\"returns and cancellations\\\".\\n- `customer_key` is empty on 22% of lines. Keep those lines for sales, order and product metrics. Customer metrics cover identified customers only, who account for 86.9% of gross sales.\\n- `country_key` is the country on the invoice. Use it for sales by country.\\n- Values are in GBP. There is no cost, profit or inventory data.\\n\\nMetric definitions:\\n\\n- Gross sales: sum of `line_value` on sale lines.\\n- Net sales: sum of `line_value` on all lines. Rankings of products, countries and customers use net sales, so that large orders that were later reversed cancel out.\\n- Orders: distinct `invoice_no` on sale lines.\\n- Average order value: gross sales / orders.\\n- Units sold: sum of `quantity` on sale lines.\\n- Return and cancellation rate: value of returns and cancellations / gross sales.\\n- Customers: distinct `customer_key` on sale lines.\\n- Customers with a cancellation: share of all identified customers with at least one return line.\\n- Month-over-month growth: change in net sales from the previous month.\\n- Year-over-year growth: net sales for December 2010 to November 2011 against December 2009 to November 2010, the two complete 12-month periods.\\n- International share: net sales outside the United Kingdom / total net sales.\\n- Repeat purchase rate: customers with 2 or more orders / customers with at least 1 order.\\n- Recency: days from a customer's last order to 2011-12-10, the day after the data ends.\\n- Sales concentration: share of net sales from the top 10% or 20% of customers, or the top 20% of products.\"}",
+          "data": {
+            "columns": [
+              {
+                "column": "sales_line_id",
+                "type": "bigint"
+              },
+              {
+                "column": "invoice_no",
+                "type": "text"
+              },
+              {
+                "column": "invoice_timestamp",
+                "type": "timestamp without time zone"
+              },
+              {
+                "column": "date_key",
+                "type": "integer"
+              },
+              {
+                "column": "product_key",
+                "type": "integer"
+              },
+              {
+                "column": "customer_key",
+                "type": "integer"
+              },
+              {
+                "column": "country_key",
+                "type": "smallint"
+              },
+              {
+                "column": "line_type",
+                "type": "text"
+              },
+              {
+                "column": "quantity",
+                "type": "integer"
+              },
+              {
+                "column": "unit_price",
+                "type": "numeric"
+              },
+              {
+                "column": "line_value",
+                "type": "numeric"
+              }
+            ],
+            "notes": "One row per product line on an invoice, not one row per order.\n\n- `line_type` is `sale` or `return`. Return lines have negative quantities and values.\n- Return lines come from cancellation invoices. The data doesn't show whether goods were cancelled before dispatch or sent back, so call them \"returns and cancellations\".\n- `customer_key` is empty on 22% of lines. Keep those lines for sales, order and product metrics. Customer metrics cover identified customers only, who account for 86.9% of gross sales.\n- `country_key` is the country on the invoice. Use it for sales by country.\n- Values are in GBP. There is no cost, profit or inventory data.\n\nMetric definitions:\n\n- Gross sales: sum of `line_value` on sale lines.\n- Net sales: sum of `line_value` on all lines. Rankings of products, countries and customers use net sales, so that large orders that were later reversed cancel out.\n- Orders: distinct `invoice_no` on sale lines.\n- Average order value: gross sales / orders.\n- Units sold: sum of `quantity` on sale lines.\n- Return and cancellation rate: value of returns and cancellations / gross sales.\n- Customers: distinct `customer_key` on sale lines.\n- Customers with a cancellation: share of all identified customers with at least one return line.\n- Month-over-month growth: change in net sales from the previous month.\n- Year-over-year growth: net sales for December 2010 to November 2011 against December 2009 to November 2010, the two complete 12-month periods.\n- International share: net sales outside the United Kingdom / total net sales.\n- Repeat purchase rate: customers with 2 or more orders / customers with at least 1 order.\n- Recency: days from a customer's last order to 2011-12-10, the day after the data ends.\n- Sales concentration: share of net sales from the top 10% or 20% of customers, or the top 20% of products."
+          },
+          "is_error": false,
+          "seconds": 0.014968541916459799
+        },
+        {
+          "name": "describe_table",
+          "arguments": {
+            "name": "mart.dim_customer"
+          },
+          "text": "{\"columns\":[{\"column\":\"customer_key\",\"type\":\"integer\"},{\"column\":\"customer_id\",\"type\":\"text\"},{\"column\":\"primary_country_key\",\"type\":\"smallint\"},{\"column\":\"first_purchase_date\",\"type\":\"date\"},{\"column\":\"first_purchase_month\",\"type\":\"date\"}],\"notes\":\"One row per identified customer.\\n\\n- `first_purchase_date` is the first purchase seen in the data. Customers who bought before December 2009 look new in the first months.\\n- `first_purchase_date` is empty for 23 customers who appear only on return lines.\\n- `primary_country_key` is the customer's most frequent country. Use it to group customers, not to measure sales by country.\"}",
+          "data": {
+            "columns": [
+              {
+                "column": "customer_key",
+                "type": "integer"
+              },
+              {
+                "column": "customer_id",
+                "type": "text"
+              },
+              {
+                "column": "primary_country_key",
+                "type": "smallint"
+              },
+              {
+                "column": "first_purchase_date",
+                "type": "date"
+              },
+              {
+                "column": "first_purchase_month",
+                "type": "date"
+              }
+            ],
+            "notes": "One row per identified customer.\n\n- `first_purchase_date` is the first purchase seen in the data. Customers who bought before December 2009 look new in the first months.\n- `first_purchase_date` is empty for 23 customers who appear only on return lines.\n- `primary_country_key` is the customer's most frequent country. Use it to group customers, not to measure sales by country."
+          },
+          "is_error": false,
+          "seconds": 0.013086749939247966
+        },
+        {
+          "name": "run_query",
+          "arguments": {
+            "sql": "SELECT ROUND(100.0 * COUNT(DISTINCT customer_key) FILTER (WHERE line_type='return') / NULLIF(COUNT(DISTINCT customer_key),0), 2) AS pct_customers_with_return_or_cancellation, COUNT(DISTINCT customer_key) FILTER (WHERE line_type='return') AS customers_with_return, COUNT(DISTINCT customer_key) AS identified_customers, MIN(invoice_timestamp)::date AS first_date, MAX(invoice_timestamp)::date AS last_date FROM mart.fact_sales"
+          },
+          "text": "{\"columns\":[\"pct_customers_with_return_or_cancellation\",\"customers_with_return\",\"identified_customers\",\"first_date\",\"last_date\"],\"rows\":[[41.62,2445,5875,\"2009-12-01\",\"2011-12-09\"]],\"returned_row_count\":1,\"truncated\":false}",
+          "data": {
+            "columns": [
+              "pct_customers_with_return_or_cancellation",
+              "customers_with_return",
+              "identified_customers",
+              "first_date",
+              "last_date"
+            ],
+            "rows": [
+              [
+                41.62,
+                2445,
+                5875,
+                "2009-12-01",
+                "2011-12-09"
+              ]
+            ],
+            "returned_row_count": 1,
+            "truncated": false
+          },
+          "is_error": false,
+          "seconds": 0.1597150000743568
+        },
+        {
+          "name": "run_query",
+          "arguments": {
+            "sql": "SELECT ROUND(100.0 * COUNT(DISTINCT customer_key) FILTER (WHERE line_type='return') / NULLIF(COUNT(DISTINCT customer_key),0), 2) AS pct_customers_with_return_or_cancellation FROM mart.fact_sales"
+          },
+          "text": "{\"columns\":[\"pct_customers_with_return_or_cancellation\"],\"rows\":[[41.62]],\"returned_row_count\":1,\"truncated\":false}",
+          "data": {
+            "columns": [
+              "pct_customers_with_return_or_cancellation"
+            ],
+            "rows": [
+              [
+                41.62
+              ]
+            ],
+            "returned_row_count": 1,
+            "truncated": false
+          },
+          "is_error": false,
+          "seconds": 0.6117953329812735
+        }
+      ]
+    }
+  ]
+}

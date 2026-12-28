@@ -75,10 +75,11 @@ def query(sql, rows):
 def run(monkeypatch, tool_calls=None, error=None, gold_sql="SELECT 1"):
     """Run one question with the agent replaced by a prepared outcome."""
 
-    async def fake_ask(question, claude, warehouse):
+    async def fake_ask(question, claude, warehouse, spend):
+        spend.dollars += 0.01
         if error:
             raise error
-        return Answer("text", tool_calls)
+        return Answer("text", tool_calls, {})
 
     monkeypatch.setattr(agent, "ask", fake_ask)
     item = {"id": "x", "question": "?", "gold_sql": gold_sql}
@@ -109,6 +110,8 @@ def test_wrong_answers_and_crashes_are_kept_apart(monkeypatch, capsys):
     report = capsys.readouterr().out
     assert "Accuracy: 1/3 (33%)" in report
     assert "crashed: 2" in report
+    # The question with broken gold SQL never reached the agent, so it cost nothing.
+    assert "Cost: $0.04" in report
 
 
 def test_held_out_failures_do_not_show_details(monkeypatch, capsys):

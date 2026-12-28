@@ -4,6 +4,7 @@ The tools are real: the MCP client connects to the server in the same process.
 """
 
 import asyncio
+import json
 from types import SimpleNamespace
 
 import pytest
@@ -27,19 +28,30 @@ class ScriptedClaude:
         return self.replies.pop(0)
 
 
-def says(text, stop_reason="end_turn"):
-    block = SimpleNamespace(type="text", text=text)
-    return SimpleNamespace(stop_reason=stop_reason, content=[block])
+def reply(stop_reason, blocks, output_tokens=100):
+    usage = SimpleNamespace(
+        input_tokens=100,
+        cache_creation_input_tokens=1000,
+        cache_read_input_tokens=10000,
+        output_tokens=output_tokens,
+    )
+    return SimpleNamespace(stop_reason=stop_reason, content=blocks, usage=usage)
 
 
-def queries(*statements):
+def says(headline, stop_reason="end_turn"):
+    fields = {"headline": headline, "details": ""}
+    block = SimpleNamespace(type="text", text=json.dumps(fields))
+    return reply(stop_reason, [block])
+
+
+def queries(*statements, output_tokens=100):
     blocks = [
         SimpleNamespace(
             type="tool_use", id=f"call_{n}", name="run_query", input={"sql": sql}
         )
         for n, sql in enumerate(statements)
     ]
-    return SimpleNamespace(stop_reason="tool_use", content=blocks)
+    return reply("tool_use", blocks, output_tokens)
 
 
 def ask(claude, **options):
@@ -48,6 +60,19 @@ def ask(claude, **options):
             return await agent.ask("a question", claude, warehouse, **options)
 
     return asyncio.run(run())
+
+
+def fails(claude, message, **options):
+    """Check that the agent stops with an error containing message."""
+
+    async def run():
+        async with Client(mcp) as warehouse:
+            # Catch it in here: on leaving this block, the MCP client would
+            # wrap the error in an ExceptionGroup.
+            with pytest.raises(RuntimeError, match=message):
+                await agent.ask("a question", claude, warehouse, **options)
+
+    asyncio.run(run())
 
 
 def test_runs_the_query_and_sends_the_result_back():
@@ -106,17 +131,54 @@ def test_stops_at_the_tool_call_limit(monkeypatch):
     assert choices == ["auto", "auto", "none"]
 
 
+def test_follow_ups_see_earlier_answers_and_queries():
+    claude = ScriptedClaude(says("Germany."))
+    ask(claude, history=[agent.Turn("Best market?", "Ireland.", "SELECT 1")])
+    first, second, third = claude.requests[0]["messages"]
+    assert first == {"role": "user", "content": "Best market?"}
+    assert second["role"] == "assistant"
+    assert second["content"].startswith("Ireland.")
+    assert "SELECT 1" in second["content"]
+    assert third["content"] == "a question"
+
+
+def test_adds_up_the_cost_of_every_request():
+    spend = agent.Spend()
+    ask(ScriptedClaude(queries("SELECT 1"), says("Done.")), spend=spend)
+    # Each reply: 100 x $2 + 1,000 x $2.50 + 10,000 x $0.10 + 100 x $10, per million.
+    assert spend.dollars == pytest.approx(2 * 0.0047)
+
+
+def test_stops_using_tools_when_a_question_gets_expensive():
+    claude = ScriptedClaude(queries("SELECT 1", output_tokens=6000), says("Partial."))
+    assert ask(claude).text == "Partial."
+    assert claude.requests[1]["tool_choice"]["type"] == "none"
+
+
+def test_never_sends_a_request_that_could_pass_the_cost_limit():
+    claude = ScriptedClaude()  # any request would fail, as there are no replies
+    fails(claude, "cost limit", history=[agent.Turn("q", "x" * 200_000, None)])
+    assert claude.requests == []
+
+
+def test_a_reply_in_the_wrong_format_is_retried_once():
+    bad = says("", stop_reason="schema_enforcement_failed")
+    assert ask(ScriptedClaude(bad, says("Done."))).text == "Done."
+    fails(ScriptedClaude(bad, bad), "schema_enforcement_failed")
+
+
 def test_an_incomplete_reply_is_not_treated_as_an_answer():
     claude = ScriptedClaude(says("Net sales were", stop_reason="max_tokens"))
+    fails(claude, "max_tokens")
 
-    async def run():
-        async with Client(mcp) as warehouse:
-            # Catch it in here: on leaving this block, the MCP client would
-            # wrap the error in an ExceptionGroup.
-            with pytest.raises(RuntimeError, match="max_tokens"):
-                await agent.ask("a question", claude, warehouse)
 
-    asyncio.run(run())
+def test_the_command_line_shows_the_rows_of_the_last_query(capsys):
+    answer = ask(ScriptedClaude(queries("SELECT 7 AS total"), says("It is 7.")))
+    answer.fields.update(assumption=None, alternatives=[], result_title="Total")
+    agent.show_answer(answer, agent.Spend())
+    printed = capsys.readouterr().out
+    assert "It is 7." in printed
+    assert "Total\ntotal\n7\n" in printed
 
 
 def test_server_gets_warehouse_settings_but_not_the_api_key(monkeypatch):

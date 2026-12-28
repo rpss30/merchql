@@ -23,6 +23,7 @@ from anthropic import AsyncAnthropic
 from mcp import Client
 
 import agent
+from agent import last_query
 
 EVALS = Path(__file__).parent
 QUESTIONS_AT_ONCE = 4
@@ -61,17 +62,10 @@ def rows_match(gold, actual, ordered=False):
     return False
 
 
-def last_query(tool_calls):
-    """Return the agent's last successful query, or None. This is what we score."""
-    for call in reversed(tool_calls):
-        if call.name == "run_query" and not call.is_error:
-            return call
-    return None
-
-
 async def run_question(item, claude, warehouse):
     """Ask one question and return a record of what happened."""
     record = {**item, "status": "crashed"}
+    spend = agent.Spend()
     try:
         # Gold SQL goes through the same tool, so both results have equal types.
         gold = await warehouse.call_tool("run_query", {"sql": item["gold_sql"]})
@@ -79,11 +73,15 @@ async def run_question(item, claude, warehouse):
             raise RuntimeError(f"gold SQL is unusable: {gold.content[0].text[:300]}")
         record["gold_rows"] = gold.structured_content["rows"]
 
-        answer = await agent.ask(item["question"], claude, warehouse)
+        answer = await agent.ask(
+            item["question"], claude, warehouse, spend=spend
+        )
     except Exception as error:
         # A lost connection or API error isn't a wrong answer, so keep it apart.
         record["error"] = f"{type(error).__name__}: {error}"
         return record
+    finally:
+        record["cost"] = spend.dollars  # a crash can cost money too
 
     query = last_query(answer.tool_calls)
     record["agent_sql"] = query.arguments["sql"] if query else None
@@ -93,6 +91,7 @@ async def run_question(item, claude, warehouse):
     )
     record["status"] = "passed" if passed else "failed"
     record["answer"] = answer.text
+    record["fields"] = answer.fields
     record["tool_calls"] = [asdict(call) for call in answer.tool_calls]
     return record
 
@@ -132,6 +131,8 @@ def print_report(records):
     print(f"\nAccuracy: {score(records)}")
     print(f"  tuning questions: {score(tuning)}")
     print(f"  held-out questions: {score(held_out)}")
+    total = sum(r["cost"] for r in records)
+    print(f"Cost: ${total:.2f}, ${total / len(records):.3f} per question")
     if crashed:
         print(f"  not scored, crashed: {len(crashed)}. Run these again.")
 

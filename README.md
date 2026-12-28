@@ -19,21 +19,27 @@ The agent and server contain no table names or business rules. Those live in one
 ## Guardrails
 
 - **SELECT-only check:** a SQL parser rejects writes, multiple statements and settings changes.
-- **Read-only role:** Postgres itself blocks writes and any table outside the five in `mart`.
+- **Read-only role:** Postgres itself blocks writes, any table outside the five in `mart`, and access to other sessions.
 - **Timeout:** queries stop after 10 seconds.
-- **Row limit:** at most 200 rows, and the model is told when rows were cut off.
+- **Size limit:** at most 200 rows and 30,000 characters, and the model is told when rows were cut off.
+- **Cost limit:** at most 10 tool calls and 15 cents per question. Most cost 2 to 4 cents.
 - **Clear errors:** a failed query returns what went wrong, so the model can fix it.
 
 ## Accuracy
 
 Each question has gold SQL. The agent passes if the rows from its last successful query match the gold rows.
 
-| Claude Sonnet 5.6 | Score |
-|---|---|
-| Table and column names only | 27/30 |
-| With business definitions added | **29/30** |
+| Claude Sonnet 5.6, 30 questions | Run 1 | Run 2 | Run 3 | Average |
+|---|---|---|---|---|
+| Table and column names only | 27 | 26 | 26 | 88% |
+| With business definitions added | 29 | 30 | 30 | **99%** |
 
-Each score is from a single run, so a gap of one or two questions could be chance. An earlier version of the definitions scored 28/30. Eight questions are held out from tuning, including the one that still fails. Transcripts are in [evals/results](evals/results).
+- **What the definitions fix:** without them, the agent failed the same three questions every time, such as year-over-year growth, where it has to guess which periods to compare.
+- **Held-out questions:** 8 of the 30 were kept out of tuning. The agent passed all of them in all six runs.
+- **The one miss with definitions:** the numbers were right, but the agent returned a year as text, which the scorer counts as wrong.
+- **Limits:** 30 questions on one dataset is a small test, and each question has one clear answer. Real questions can be vaguer.
+
+Transcripts are in [evals/results](evals/results). These runs are the files dated 27 December.
 
 ## Run it
 

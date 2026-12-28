@@ -87,7 +87,7 @@ The baseline lets the evaluation measure what business context adds (section 8).
 - **Purpose:** runs the model's SQL and returns the results.
 - **Inputs:** `sql`, a single read-only SELECT query.
 - **Output:** `columns`, `rows` (at most 200), `returned_row_count`, `truncated` and an optional `message`.
-- **Description the model sees:** "Run a single read-only PostgreSQL SELECT query against the warehouse. Returns at most 200 rows. Aggregate or filter in SQL when the data is large. If truncated is true, more rows exist than were returned."
+- **Description the model sees:** "Run a single read-only PostgreSQL SELECT query against the warehouse. Returns at most 200 rows, or fewer if they are very wide. Aggregate or filter in SQL when the data is large. If truncated is true, more rows exist than were returned."
 
 Example response:
 
@@ -154,6 +154,8 @@ PostgreSQL refuses writes to the warehouse here even if the SQL check misses the
 
 The server connects as a dedicated role, `retailq_reader`. It can connect to the database, use the `mart` schema and `SELECT` from the five tables. It can't write, create objects or read `staging`, and it owns nothing.
 
+All queries run as this one role, and PostgreSQL lets a role see and cancel its own sessions. The build therefore removes access to the functions that show other sessions' queries or stop them.
+
 This is the main security boundary, because PostgreSQL enforces it independently of the SQL check and the LLM. The warehouse build drops and recreates `mart`, which also removes the role's permissions, so the build must grant them again.
 
 ### 4.4 Timeout and connection isolation
@@ -177,11 +179,15 @@ The server returns at most 200 rows. It fetches up to 201 through a cursor. If a
 
 > Additional rows exist. Results were capped at 200 rows. Aggregate the results or apply more specific filters.
 
+A row can still be huge, because one text value can hold megabytes. So the server also stops adding rows once the result passes 30,000 characters, and refuses a single row larger than that.
+
 This limits response size and token use. It doesn't limit how much work PostgreSQL does; the timeout covers that.
 
-### 4.6 Agent step limit
+### 4.6 Agent step and cost limits
 
-The agent is limited to 10 tool calls per question, including retries. This prevents endless loops and unnecessary cost. If it reaches the limit, it says what it could and couldn't determine.
+The agent is limited to 10 tool calls per question, including retries. Once a question has cost $0.06, it also gets no more tool calls. In both cases it answers with what it has and says what it couldn't determine.
+
+Before each request, the agent works out the most that request could cost. If that could take the question past $0.15, it stops instead of sending it. Together these prevent endless loops and surprise costs.
 
 ## 5. Error Handling
 
@@ -228,7 +234,9 @@ Internal errors are logged. Credentials, connection strings and stack traces are
 
 These rules are in the agent's instructions, not enforced by the server. They are the same in both evaluation phases.
 
-- **Ambiguous questions:** choose a sensible default, state it, and offer one or two alternatives. The agent answers one question at a time and doesn't ask follow-up questions.
+- **Ambiguous questions:** choose a sensible default, state it, and offer one or two alternatives. The agent doesn't ask follow-up questions.
+- **Follow-ups from the user:** the agent receives each earlier question, answer and final query, but not the old tool results. That keeps a long conversation cheap.
+- **Structured answers:** the final answer is JSON with fixed fields, such as the headline, the definition used and the alternatives, so an interface can show each part separately.
 - **No forecasting:** if the data doesn't cover the question, say so. Don't extrapolate.
 - **Honest results:** never present truncated results as complete, and never invent results when a query fails.
 - **Clear answers:** answer directly in business language, with the numbers, the definitions used and any limits that matter.
@@ -286,6 +294,4 @@ This is also why facts about the data belong in `describe_table`: every host rec
 | Sales forecasting | Needs separate methods and evaluation |
 | Database writes | Not needed for analysis, and adds security risk |
 | Remote access, authentication and rate limiting | The first version is local and single-user |
-| Multi-turn conversation | Each question is answered on its own |
-| Charts | The first focus is accurate answers |
 | RAG and vector databases | The data is structured, so SQL can answer directly |
