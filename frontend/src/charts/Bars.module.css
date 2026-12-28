@@ -1,0 +1,84 @@
+.bars {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 10px 18px 18px;
+  list-style: none;
+}
+.bars li {
+  display: grid;
+  grid-template-columns: minmax(80px, 27%) 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 3px 0;
+  border-radius: 6px;
+  font-size: 14px;
+}
+.bars li:hover {
+  background: var(--sunk);
+}
+.name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--soft);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  text-align: right;
+}
+/* Bar lengths are a share of the track, after leaving room for the numbers. */
+.track {
+  --number: 78px;
+  --length: calc(100cqw - var(--number) * var(--sides));
+  position: relative;
+  container-type: inline-size;
+  height: 20px;
+}
+.value {
+  --zero: calc(var(--number) * var(--room-below) + var(--length) * var(--below));
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 100%;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.value[data-side="positive"] {
+  left: var(--zero);
+}
+.value[data-side="negative"] {
+  right: calc(100cqw - var(--zero));
+  flex-direction: row-reverse;
+}
+.value i {
+  flex: none;
+  width: calc(var(--length) * var(--share));
+  height: 100%;
+  border-radius: 0 4px 4px 0;
+  background: var(--rest);
+}
+.value[data-side="negative"] i {
+  border-radius: 4px 0 0 4px;
+}
+.top {
+  font-weight: 600;
+}
+.top .name {
+  color: var(--ink);
+}
+.top i {
+  background: var(--spot);
+}
+/* On a phone, long names go above their bars instead of being cut off. */
+@media (max-width: 500px) {
+  .bars[data-names="long"] li {
+    gap: 2px;
+    grid-template-columns: minmax(0, 1fr);
+    padding: 5px 0;
+  }
+  .bars[data-names="long"] .name {
+    text-align: left;
+  }
+}

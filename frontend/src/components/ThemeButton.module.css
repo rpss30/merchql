@@ -1,0 +1,14 @@
+.button {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  color: var(--soft);
+  place-items: center;
+}
+@media (hover: hover) {
+  .button:hover {
+    background: var(--sunk);
+    color: var(--ink);
+  }
+}

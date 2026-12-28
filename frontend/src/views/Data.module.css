@@ -1,0 +1,142 @@
+.data {
+  display: grid;
+  height: 100%;
+  grid-template-columns: 232px minmax(0, 1fr);
+}
+.tables {
+  overflow: auto;
+  padding: 22px 10px;
+  border-right: 1px solid var(--line);
+}
+.tables h2 {
+  padding: 0 10px 8px;
+  color: var(--soft);
+  font-size: 14px;
+  font-weight: 500;
+}
+.tables button {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: 7px;
+  font-size: 14.5px;
+  overflow-wrap: anywhere;
+}
+.tables span {
+  color: var(--soft);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: normal;
+}
+.tables [aria-current] {
+  background: var(--sunk);
+  font-weight: 600;
+}
+.tables [aria-current] span {
+  font-weight: 400;
+}
+.sheet {
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+  flex-direction: column;
+}
+.sheet header {
+  --delay: 140ms;
+  padding: 18px 22px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.sheet h1 {
+  font-size: 19px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.sheet header p,
+.sheet details {
+  max-width: 80ch;
+  color: var(--soft);
+  font-size: 14.5px;
+}
+.sheet summary {
+  width: fit-content;
+  margin-top: 6px;
+  color: var(--spot-ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+.sheet details ul {
+  overflow: auto;
+  max-height: 34dvh;
+  margin: 8px 0 0;
+  padding-left: 18px;
+}
+.sheet details li {
+  padding: 2px 0;
+}
+.sheet .plain {
+  margin-left: -18px;
+  list-style: none;
+}
+.sheet footer {
+  padding: 9px 22px;
+  border-top: 1px solid var(--line);
+  color: var(--soft);
+  font-size: 13.5px;
+}
+/* Most tables load too quickly to need this, so it waits before it shows. */
+.loading {
+  animation: show 0.2s 0.3s backwards;
+  padding: 24px 22px;
+  color: var(--soft);
+}
+.problem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin: 20px 22px;
+  padding: 13px 14px 13px 18px;
+  border-radius: 14px;
+  background: var(--spot-wash);
+}
+@keyframes show {
+  from {
+    opacity: 0;
+  }
+}
+@media (hover: hover) {
+  .tables button:hover {
+    background: var(--sunk);
+  }
+}
+@media (max-width: 800px) {
+  .data {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+  .tables {
+    display: flex;
+    gap: 6px;
+    padding: 10px 14px;
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .tables h2,
+  .tables span {
+    display: none;
+  }
+  .tables button {
+    width: auto;
+    border: 1px solid var(--line);
+    white-space: nowrap;
+  }
+  .sheet header {
+    padding: 14px 16px;
+  }
+  .sheet footer {
+    padding: 9px 16px;
+  }
+}

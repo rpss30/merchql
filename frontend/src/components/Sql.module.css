@@ -1,0 +1,16 @@
+.sql {
+  overflow: auto;
+  line-height: 1.7;
+}
+.sql [data-kind="keyword"] {
+  color: var(--code-keyword);
+}
+.sql [data-kind="string"] {
+  color: var(--code-string);
+}
+.sql [data-kind="number"] {
+  color: var(--code-number);
+}
+.sql [data-kind="comment"] {
+  color: var(--soft);
+}

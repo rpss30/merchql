@@ -1,0 +1,52 @@
+.columns {
+  display: flex;
+  justify-content: center;
+  gap: clamp(8px, 4%, 32px);
+  margin: 0;
+  padding: 14px 18px 18px;
+  list-style: none;
+}
+.columns li {
+  display: grid;
+  flex: 0 1 96px;
+  align-content: start;
+  min-width: 0;
+  text-align: center;
+}
+.plot {
+  position: relative;
+  font-variant-numeric: tabular-nums;
+}
+.value {
+  position: absolute;
+  right: -8px;
+  left: -8px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.plot i {
+  position: absolute;
+  right: 0;
+  left: 0;
+  border-radius: 4px 4px 0 0;
+  background: var(--rest);
+}
+.plot .top {
+  background: var(--spot);
+}
+.plot .partial {
+  border: 2px dashed var(--rest);
+  border-bottom: 0;
+  background: none;
+}
+.label {
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+  color: var(--soft);
+  font-size: 14px;
+}
+.note {
+  color: var(--soft);
+  font-size: 13px;
+  line-height: 1.3;
+}

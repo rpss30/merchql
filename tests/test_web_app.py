@@ -289,6 +289,23 @@ def test_examples_are_grouped(shared_client):
     assert all(group["title"] and group["questions"] for group in groups)
 
 
+def test_demo_content_is_complete(shared_client):
+    content = shared_client.get("/api/demo").json()
+    assert content["intro"].keys() == {"title", "text", "placeholder", "suggestions"}
+    assert len(content["intro"]["suggestions"]) == 3
+    assert all(attack["defence"] for attack in content["attacks"])
+    assert [len(row["runs"]) for row in content["evals"]] == [3, 3]
+    assert all(row["label"] and row["total"] == 30 for row in content["evals"])
+    assert content["links"].keys() == {"github", "linkedin"}
+
+
+def test_tables_have_a_row_count(shared_client):
+    for table in shared_client.get("/api/tables").json():
+        assert table["row_count"] > 0
+        shown = shared_client.get(f"/api/tables/{table['name']}/rows").json()
+        assert shown["truncated"] == (table["row_count"] > len(shown["rows"]))
+
+
 def test_tables_have_columns_notes_and_rows(shared_client):
     tables = shared_client.get("/api/tables").json()
     assert len(tables) == 5
@@ -309,6 +326,22 @@ def test_health_and_hidden_docs(shared_client):
     assert shared_client.get("/api/health").json() == {"status": "ok"}
     for path in ("/docs", "/redoc", "/openapi.json"):
         assert shared_client.get(path).status_code == 404
+
+
+def test_serves_the_page_when_it_is_built(tmp_path, monkeypatch):
+    (tmp_path / "index.html").write_text("<h1>the page</h1>")
+    monkeypatch.setenv("DEMO_PAGE", str(tmp_path))
+    with TestClient(create_app(ScriptedClaude())) as client:
+        assert "the page" in client.get("/").text
+        assert client.get("/api/health").status_code == 200
+        assert client.get("/api/unknown").status_code == 404
+
+
+def test_works_without_a_built_page(tmp_path, monkeypatch):
+    monkeypatch.setenv("DEMO_PAGE", str(tmp_path / "missing"))
+    with TestClient(create_app(ScriptedClaude())) as client:
+        assert client.get("/").status_code == 404
+        assert client.get("/api/health").status_code == 200
 
 
 def test_attack_limit():
