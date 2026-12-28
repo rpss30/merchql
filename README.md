@@ -39,7 +39,7 @@ Each question has gold SQL. The agent passes if the rows from its last successfu
 - **The one miss with definitions:** the numbers were right, but the agent returned a year as text, which the scorer counts as wrong.
 - **Limits:** 30 questions on one dataset is a small test, and each question has one clear answer. Real questions can be vaguer.
 
-Transcripts are in [evals/results](evals/results). These runs are the files dated 27 December.
+Transcripts are in [evals/results](evals/results). These runs are the files dated 27 December, before 18:50. A fourth run with definitions, after a field was added to the answer format, scored 30/30.
 
 ## Run it
 
