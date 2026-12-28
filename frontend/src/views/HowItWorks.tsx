@@ -1,4 +1,6 @@
+import { useRef } from "react";
 import type { Content } from "../api";
+import { useReveal } from "../useReveal";
 import styles from "./HowItWorks.module.css";
 
 const PATH = [
@@ -37,14 +39,16 @@ type Props = Pick<Content, "evals" | "links">;
 
 /** How a question is answered, what protects the data, and how it scored. */
 export function HowItWorks({ evals, links }: Props) {
+  const page = useRef<HTMLDivElement>(null);
+  useReveal(page);
   return (
-    <div className="page">
-      <h1>How a question becomes an answer</h1>
-      <p>
+    <div className="page" ref={page}>
+      <h1 className="reveal">How a question becomes an answer</h1>
+      <p className="reveal">
         The agent never sees the whole database. It looks up the tables it needs,
         writes a query, and answers from the rows that come back.
       </p>
-      <ol className={styles.path}>
+      <ol className={`reveal ${styles.path}`}>
         {PATH.map(([name, text]) => (
           <li key={name}>
             <b>{name}</b>
@@ -53,24 +57,24 @@ export function HowItWorks({ evals, links }: Props) {
         ))}
       </ol>
 
-      <h2>What protects the data</h2>
+      <h2 className="reveal">What protects the data</h2>
       <dl className={styles.layers}>
         {LAYERS.map(([name, text]) => (
-          <div key={name}>
+          <div key={name} className="reveal">
             <dt>{name}</dt>
             <dd>{text}</dd>
           </div>
         ))}
       </dl>
 
-      <h2>How often it gets the numbers right</h2>
-      <p className={styles.soft}>
+      <h2 className="reveal">How often it gets the numbers right</h2>
+      <p className={`reveal ${styles.soft}`}>
         {evals[0]?.total} questions, each with a checked answer, asked three times. One dot
         is one question, and each row is one run.
       </p>
       <div className={styles.evals}>
         {evals.map(({ label, runs, total }) => (
-          <div key={label} data-testid="eval">
+          <div key={label} className="reveal" data-testid="eval">
             <h3>
               <span>{label}</span>
               <b>{percent(runs, total)}%</b>
@@ -88,12 +92,12 @@ export function HowItWorks({ evals, links }: Props) {
           </div>
         ))}
       </div>
-      <p className={styles.soft}>
+      <p className={`reveal ${styles.soft}`}>
         This is a small test. The questions, their checked answers and the scoring code
         are all in the repository.
       </p>
 
-      <p className={styles.links}>
+      <p className={`reveal ${styles.links}`}>
         <a href={links.github}>Code on GitHub</a>
         <a href={links.linkedin}>Contact me on LinkedIn</a>
       </p>

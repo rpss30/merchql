@@ -64,9 +64,19 @@
 
 /* Browsing the database: grid lines and a tinted heading. */
 .raw {
+  /* The rows fill in from the top. */
+  animation: unroll 1.2s var(--ease-sweep) 0.2s backwards;
   flex: 1;
   max-height: none;
   background: var(--surface);
+}
+@keyframes unroll {
+  from {
+    clip-path: inset(0 0 100%);
+  }
+  to {
+    clip-path: inset(0);
+  }
 }
 .raw table {
   font-size: 13.5px;

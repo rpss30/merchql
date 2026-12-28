@@ -1,0 +1,32 @@
+.examples {
+  display: grid;
+  gap: 14px;
+}
+.examples h2 {
+  padding: 0 10px 3px;
+  color: var(--soft);
+  font-size: 13px;
+  font-weight: 500;
+}
+.examples button {
+  width: 100%;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 14.5px;
+  line-height: 1.4;
+}
+.examples button:disabled {
+  color: var(--soft);
+}
+@media (hover: hover) {
+  .examples button:not(:disabled):hover {
+    background: var(--sunk);
+  }
+}
+@media (max-width: 800px) {
+  /* Larger, so that each one is easy to tap. */
+  .examples button {
+    padding: 11px 10px;
+    font-size: 16px;
+  }
+}

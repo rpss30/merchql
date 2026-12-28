@@ -8,6 +8,19 @@
   align-content: start;
   gap: 4px;
 }
+/* The gaps shrink, so the list arrives as one wave and not four steps. */
+.attacks button:nth-child(1) {
+  --delay: 160ms;
+}
+.attacks button:nth-child(2) {
+  --delay: 290ms;
+}
+.attacks button:nth-child(3) {
+  --delay: 400ms;
+}
+.attacks button:nth-child(n + 4) {
+  --delay: 490ms;
+}
 .attacks button {
   padding: 12px 14px;
   border-radius: 10px;
@@ -24,6 +37,7 @@
   background: var(--spot-wash);
 }
 .result {
+  --delay: 290ms;
   overflow: hidden;
   align-self: start;
   border: 1px solid var(--line);

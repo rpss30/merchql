@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { ApiError, type Content, getContent, getStatus, type Status } from "./api";
 import { Explain } from "./components/Explain";
 import { Sidebar, type View, VIEWS } from "./components/Sidebar";
+import { ThemeButton } from "./components/ThemeButton";
 import { useConversation } from "./useConversation";
 import { Ask } from "./views/Ask";
 import { BreakIt } from "./views/BreakIt";
@@ -76,9 +77,18 @@ function Demo({ content, status }: { content: Content; status: Status }) {
         canAsk={!chat.busy && chat.open && !chat.codeNeeded}
         onAsk={askExample}
       />
+      <div className={styles.top}>
+        <ThemeButton />
+      </div>
       <main key={view}>
         {view === "ask" && (
-          <Ask chat={chat} intro={content.intro} onExplain={setExplained} />
+          <Ask
+            chat={chat}
+            intro={content.intro}
+            examples={content.examples}
+            onExample={askExample}
+            onExplain={setExplained}
+          />
         )}
         {view === "data" && <Data />}
         {view === "break" && <BreakIt attacks={content.attacks} />}

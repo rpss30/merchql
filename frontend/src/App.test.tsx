@@ -234,6 +234,14 @@ test("an example in the sidebar is asked, from any page", async () => {
   await waitFor(() => expect(location.hash).toBe("#ask"));
 });
 
+test("the examples are on the Ask page too, as phones have no sidebar", async () => {
+  await open();
+  const page = within(screen.getByRole("main"));
+  expect(page.getByRole("heading", { name: "Trends" })).toBeTruthy();
+  await userEvent.click(page.getByRole("button", { name: "Which day is busiest?" }));
+  expect(vi.mocked(api.ask).mock.lastCall![0]).toBe("Which day is busiest?");
+});
+
 test("an example starts a new conversation, so it isn't read as a follow-up", async () => {
   await open();
   await submit("Sales in Australia?");

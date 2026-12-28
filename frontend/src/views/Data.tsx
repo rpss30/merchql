@@ -89,7 +89,7 @@ export function Data() {
   const types = new Map(chosen.columns.map(({ column, type }) => [column, type]));
   return (
     <div className={styles.data}>
-      <nav className={styles.tables} aria-label="Tables">
+      <nav className={`rise ${styles.tables}`} aria-label="Tables">
         <h2>Tables</h2>
         {tables.map((table) => (
           <button
@@ -103,7 +103,7 @@ export function Data() {
         ))}
       </nav>
       <section className={styles.sheet} aria-busy={!rows}>
-        <header>
+        <header className="rise">
           <h1>{chosen.name}</h1>
           {chosen.notes && <Notes key={chosen.name} text={chosen.notes} />}
         </header>

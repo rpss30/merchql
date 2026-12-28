@@ -44,6 +44,7 @@
   flex-direction: column;
 }
 .sheet header {
+  --delay: 140ms;
   padding: 18px 22px 14px;
   border-bottom: 1px solid var(--line);
 }
@@ -84,7 +85,9 @@
   color: var(--soft);
   font-size: 13.5px;
 }
+/* Most tables load too quickly to need this, so it waits before it shows. */
 .loading {
+  animation: show 0.2s 0.3s backwards;
   padding: 24px 22px;
   color: var(--soft);
 }
@@ -98,6 +101,11 @@
   padding: 13px 14px 13px 18px;
   border-radius: 14px;
   background: var(--spot-wash);
+}
+@keyframes show {
+  from {
+    opacity: 0;
+  }
 }
 @media (hover: hover) {
   .tables button:hover {

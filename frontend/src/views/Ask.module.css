@@ -27,19 +27,31 @@
   text-align: center;
   text-wrap: pretty;
 }
+.box {
+  --delay: 180ms;
+}
 .suggestions {
+  --delay: 320ms;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   gap: 8px;
   margin-top: 20px;
 }
+/* Phones have no sidebar, so its examples replace the suggestions here. */
+.examples {
+  --delay: 320ms;
+  display: none;
+  margin: 26px -10px 0;
+}
 .chat {
   display: flex;
   min-height: 100%;
   flex-direction: column;
 }
+/* It only fades, so that scrolling to a question lands in the right place. */
 .thread {
+  --rise: 0px;
   flex: 1;
   padding-top: 30px;
 }
@@ -49,7 +61,7 @@
 }
 /* Leave room so the newest question can sit at the top of the screen. */
 .thread article:last-child {
-  min-height: calc(100dvh - 180px);
+  min-height: calc(100dvh - 230px);
 }
 .question {
   overflow: auto;
@@ -113,7 +125,10 @@
     font-size: 29px;
   }
   .suggestions {
-    justify-content: flex-start;
+    display: none;
+  }
+  .examples {
+    display: block;
   }
   .question {
     max-width: 92%;

@@ -38,8 +38,8 @@ export function BreakIt({ attacks }: { attacks: Attack[] }) {
 
   return (
     <div className="page">
-      <h1>Try to break it</h1>
-      <p>
+      <h1 className="rise">Try to break it</h1>
+      <p className="rise">
         The agent writes its own SQL, so the database has to protect itself. Pick an
         attack to send it straight to the query tool, and read what comes back.
       </p>
@@ -48,6 +48,7 @@ export function BreakIt({ attacks }: { attacks: Attack[] }) {
           {attacks.map((item) => (
             <button
               key={item.id}
+              className="rise"
               aria-current={item === chosen ? "true" : undefined}
               disabled={busy}
               onClick={() => attack(item)}
@@ -57,7 +58,7 @@ export function BreakIt({ attacks }: { attacks: Attack[] }) {
             </button>
           ))}
         </div>
-        <div ref={box} className={styles.result} aria-live="polite">
+        <div ref={box} className={`rise ${styles.result}`} aria-live="polite">
           {!chosen && <p>The query and the server's reply appear here.</p>}
           {chosen && <Sql text={chosen.sql} />}
           {busy && <p>Sending it to the database</p>}

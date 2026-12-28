@@ -1,9 +1,24 @@
+/* The line draws from the question to the answer. The room around it keeps the
+   dots, which sit on the edge, from being cut off. */
 .path {
+  --hidden: inset(-10px 100% -10px -10px);
   display: grid;
   margin: 0 0 44px;
   padding: 0;
   grid-template-columns: repeat(4, 1fr);
   list-style: none;
+}
+/* "ol" makes this win over the general .reveal rule. */
+ol.path[data-shown] {
+  animation: draw 1.8s var(--ease-sweep) var(--delay, 0ms) backwards;
+}
+@keyframes draw {
+  from {
+    clip-path: var(--hidden);
+  }
+  to {
+    clip-path: inset(-10px);
+  }
 }
 .path li {
   position: relative;
@@ -73,6 +88,24 @@
   padding: 3px 0;
   grid-template-columns: repeat(30, 1fr);
 }
+/* Each run fills in from the left, one after the other. */
+[data-shown] .dots {
+  animation: fill 1.4s var(--ease-sweep) var(--delay, 0ms) backwards;
+}
+[data-shown] .dots + .dots {
+  animation-delay: calc(var(--delay, 0ms) + 200ms);
+}
+[data-shown] .dots + .dots + .dots {
+  animation-delay: calc(var(--delay, 0ms) + 350ms);
+}
+@keyframes fill {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
 .dots i {
   border-radius: 50%;
   aspect-ratio: 1;
@@ -100,6 +133,7 @@
 }
 @media (max-width: 800px) {
   .path {
+    --hidden: inset(-10px -10px 100%);
     margin-left: 6px;
     border-left: 2px solid var(--spot);
     grid-template-columns: 1fr;

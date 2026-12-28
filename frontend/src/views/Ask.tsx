@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import type { Content } from "../api";
 import { Answer } from "../components/Answer";
+import { Examples } from "../components/Examples";
 import { QuestionBox } from "../components/QuestionBox";
 import { Trace } from "../components/Trace";
 import type { Conversation, Turn } from "../useConversation";
@@ -9,6 +10,8 @@ import styles from "./Ask.module.css";
 type Props = {
   chat: Conversation;
   intro: Content["intro"];
+  examples: Content["examples"];
+  onExample: (question: string) => void;
   onExplain: (turn: number) => void;
 };
 
@@ -19,29 +22,41 @@ function progress(turn: Turn): string {
 }
 
 /** The chat: a welcome with suggestions, then questions and answers. */
-export function Ask({ chat, intro, onExplain }: Props) {
+export function Ask({ chat, intro, examples, onExample, onExplain }: Props) {
   const { turns, busy } = chat;
   const lastTurn = useRef<HTMLElement>(null);
 
-  // Bring a new question to the top, so its answer has room below it.
+  // Bring a new question to the top, so its answer has room below it. When the
+  // tab opens on an earlier chat, go straight there without scrolling past it.
+  const opening = useRef(true);
   useEffect(() => {
     const reduced = globalThis.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    lastTurn.current?.scrollIntoView({ behavior: reduced ? "auto" : "smooth" });
+    lastTurn.current?.scrollIntoView({
+      behavior: reduced || opening.current ? "auto" : "smooth",
+    });
+    opening.current = false;
   }, [turns.length]);
 
   if (turns.length === 0) {
     return (
       <div className={`${styles.column} ${styles.welcome}`}>
-        <h1>{intro.title}</h1>
-        <p>{intro.text}</p>
-        <QuestionBox chat={chat} placeholder={intro.placeholder} />
+        <h1 className="rise">{intro.title}</h1>
+        <p className="rise">{intro.text}</p>
+        <div className={`rise ${styles.box}`}>
+          <QuestionBox chat={chat} placeholder={intro.placeholder} />
+        </div>
         {chat.open && !chat.codeNeeded && (
-          <div className={styles.suggestions}>
+          <div className={`rise ${styles.suggestions}`}>
             {intro.suggestions.map((question) => (
               <button key={question} className="pill" onClick={() => chat.send(question)}>
                 {question}
               </button>
             ))}
+          </div>
+        )}
+        {chat.open && !chat.codeNeeded && (
+          <div className={`rise ${styles.examples}`}>
+            <Examples examples={examples} canAsk onAsk={onExample} />
           </div>
         )}
       </div>
@@ -51,7 +66,7 @@ export function Ask({ chat, intro, onExplain }: Props) {
   return (
     <div className={styles.chat}>
       <h1 className="unseen">Your questions</h1>
-      <div className={`${styles.column} ${styles.thread}`}>
+      <div className={`rise ${styles.column} ${styles.thread}`}>
         {turns.map((turn, index) => (
           <article key={index} ref={index === turns.length - 1 ? lastTurn : undefined}>
             <p className={styles.question}>{turn.question}</p>
