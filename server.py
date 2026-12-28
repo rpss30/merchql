@@ -1,7 +1,7 @@
-"""RetailQ MCP server: read-only tools over a Postgres warehouse.
+"""MerchQL MCP server: read-only tools over a Postgres warehouse.
 
-Which warehouse is set by RETAILQ_DB, RETAILQ_SCHEMA and RETAILQ_ROLE, so
-nothing here is specific to one dataset. RETAILQ_CONTEXT can name a file of
+Which warehouse is set by MERCHQL_DB, MERCHQL_SCHEMA and MERCHQL_ROLE, so
+nothing here is specific to one dataset. MERCHQL_CONTEXT can name a file of
 business context for that warehouse.
 
 The host starts this file and talks to it over stdin and stdout, so nothing
@@ -22,13 +22,13 @@ from psycopg.types.numeric import FloatLoader
 from sqlglot import exp
 from sqlglot.errors import ANSI_RESET, ANSI_UNDERLINE
 
-logger = logging.getLogger("retailq")
-mcp = MCPServer("retailq")
+logger = logging.getLogger("merchql")
+mcp = MCPServer("merchql")
 
-DATABASE = os.environ.get("RETAILQ_DB", "retailq")
-SCHEMA = os.environ.get("RETAILQ_SCHEMA", "mart")
-ROLE = os.environ.get("RETAILQ_ROLE", "retailq_reader")
-CONTEXT_FILE = os.environ.get("RETAILQ_CONTEXT")
+DATABASE = os.environ.get("MERCHQL_DB", "merchql")
+SCHEMA = os.environ.get("MERCHQL_SCHEMA", "mart")
+ROLE = os.environ.get("MERCHQL_ROLE", "merchql_reader")
+CONTEXT_FILE = os.environ.get("MERCHQL_CONTEXT")
 
 MAX_ROWS = 200
 MAX_RESULT_CHARACTERS = 30_000

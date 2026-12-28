@@ -20,7 +20,7 @@ export function Sidebar({ view, examples, canAsk, onAsk }: Props) {
     <div className={styles.sidebar}>
       <div className={styles.brand}>
         <img src="/icon.svg" alt="" width="26" height="26" />
-        RetailQ
+        MerchQL
       </div>
       <nav className={styles.nav} aria-label="Main">
         {VIEWS.map(({ id, name }) => (

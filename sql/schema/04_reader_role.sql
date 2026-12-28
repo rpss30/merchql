@@ -6,22 +6,22 @@
 -- rebuild. Create it only if it is missing.
 DO $$
 BEGIN
-    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'retailq_reader') THEN
-        CREATE ROLE retailq_reader LOGIN;
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'merchql_reader') THEN
+        CREATE ROLE merchql_reader LOGIN;
     END IF;
 END
 $$;
 
 -- :"DBNAME" is filled in by psql with the database being built.
-GRANT CONNECT ON DATABASE :"DBNAME" TO retailq_reader;
-GRANT USAGE ON SCHEMA mart TO retailq_reader;
+GRANT CONNECT ON DATABASE :"DBNAME" TO merchql_reader;
+GRANT USAGE ON SCHEMA mart TO merchql_reader;
 GRANT SELECT ON
     mart.fact_sales,
     mart.dim_date,
     mart.dim_product,
     mart.dim_customer,
     mart.dim_country
-TO retailq_reader;
+TO merchql_reader;
 
 -- Every visitor's queries run as this one role, and Postgres lets a role see and
 -- cancel its own sessions. Without this, one query could read or stop another.

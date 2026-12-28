@@ -257,7 +257,7 @@ def shared_client(tmp_path_factory):
     """One app for the tests that only read, because starting it is slow."""
     with pytest.MonkeyPatch.context() as patch:
         patch.setenv("DEMO_DB", str(tmp_path_factory.mktemp("demo") / "demo.db"))
-        patch.setenv("RETAILQ_CONTEXT", "contexts/retail_uk.md")
+        patch.setenv("MERCHQL_CONTEXT", "contexts/retail_uk.md")
         with TestClient(create_app(ScriptedClaude())) as client:
             yield client
 

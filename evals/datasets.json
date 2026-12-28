@@ -1,7 +1,7 @@
 {
   "retail_uk": {
-    "RETAILQ_DB": "retailq",
-    "RETAILQ_SCHEMA": "mart",
-    "RETAILQ_ROLE": "retailq_reader"
+    "MERCHQL_DB": "merchql",
+    "MERCHQL_SCHEMA": "mart",
+    "MERCHQL_ROLE": "merchql_reader"
   }
 }

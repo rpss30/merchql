@@ -1,4 +1,4 @@
-# RetailQ
+# MerchQL
 
 A store manager asks a sales question in plain English. An LLM agent answers it by writing SQL and running it on a Postgres warehouse, through an [MCP](https://modelcontextprotocol.io) server with three read-only, guarded tools.
 
@@ -47,7 +47,7 @@ You need Python 3.14, PostgreSQL 16 and an Anthropic account with API credits.
 
 ```bash
 # Set up
-git clone https://github.com/rpss30/retailq.git && cd retailq
+git clone https://github.com/rpss30/merchql.git && cd merchql
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 
@@ -58,7 +58,7 @@ scripts/build_database.sh
 
 # Ask a question
 ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
-export RETAILQ_CONTEXT=contexts/retail_uk.md
+export MERCHQL_CONTEXT=contexts/retail_uk.md
 python agent.py "What % of our sales get returned?"
 
 # Run the server on its own, in MCP Inspector (needs Node.js)
@@ -69,7 +69,7 @@ python -m pytest
 python -m evals.run_eval evals/questions.jsonl retail_uk --context contexts/retail_uk.md
 ```
 
-The database steps use the standard `PG*` variables. If your server requires passwords, set one for `retailq_reader` and add it to `~/.pgpass`.
+The database steps use the standard `PG*` variables. If your server requires passwords, set one for `merchql_reader` and add it to `~/.pgpass`.
 
 ## Data
 
