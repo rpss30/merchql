@@ -130,7 +130,7 @@ test("an attack refused for coming too fast shows the server's message", async (
 });
 
 test("shows the average and every run of the evals, with both links", () => {
-  render(<HowItWorks evals={CONTENT.evals} links={CONTENT.links} />);
+  render(<HowItWorks {...CONTENT} />);
   const [first, second] = screen.getAllByTestId("eval");
   expect(within(first!).getByText("99%")).toBeTruthy();
   expect(within(first!).getByText("29, 30 and 30 of 30")).toBeTruthy();
@@ -141,4 +141,16 @@ test("shows the average and every run of the evals, with both links", () => {
   expect(screen.getByRole<HTMLAnchorElement>("link", { name: /LinkedIn/ }).href).toBe(
     CONTENT.links.linkedin,
   );
+});
+
+test("credits the dataset, its licence and what was changed", () => {
+  render(<HowItWorks {...CONTENT} />);
+  const { source } = CONTENT;
+  expect(screen.getByRole<HTMLAnchorElement>("link", { name: source.name }).href).toBe(
+    source.url,
+  );
+  expect(
+    screen.getByRole<HTMLAnchorElement>("link", { name: source.licence }).href,
+  ).toBe(source.licence_url);
+  expect(screen.getByText(/Lee, A\. \(2020\)/).textContent).toContain(source.changes);
 });

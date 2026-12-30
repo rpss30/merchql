@@ -103,6 +103,14 @@
       "total": 30
     }
   ],
+  "source": {
+    "name": "Online Retail II",
+    "url": "https://archive.ics.uci.edu/dataset/502/online+retail+ii",
+    "author": "Chen, D. (2012), UCI Machine Learning Repository",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "It was changed for this demo: duplicate rows, unpriced lines and non-product charges were removed, and some country names were tidied."
+  },
   "links": {
     "github": "https://github.com/rpss30/merchql",
     "linkedin": "https://linkedin.com/in/rpss30"

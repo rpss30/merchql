@@ -91,23 +91,19 @@ def table_notes(name):
     return None
 
 
-def fit_to_size(rows):
-    """Return the leading rows that fit in MAX_RESULT_CHARACTERS.
+def read_rows(cursor):
+    """Return the leading rows that fit both limits, and whether more exist.
 
     The row limit alone isn't enough, because one text value can be huge.
     """
-    size = 0
-    for count, row in enumerate(rows):
+    rows, size = [], 0
+    for row in cursor:
         # default=str covers dates, which json can't write by itself.
         size += len(json.dumps(row, default=str))
-        if size > MAX_RESULT_CHARACTERS:
-            if count == 0:
-                raise ToolError(
-                    "A single row is too large to return. Select fewer columns, "
-                    "or shorten long text."
-                )
-            return rows[:count]
-    return rows
+        if len(rows) == MAX_ROWS or size > MAX_RESULT_CHARACTERS:
+            return rows, True
+        rows.append(row)
+    return rows, False
 
 
 @mcp.tool()
@@ -182,16 +178,27 @@ def run_query(sql: str) -> dict[str, Any]:
             with conn.transaction(force_rollback=True):
                 conn.execute(f"SET LOCAL statement_timeout = '{TIMEOUT_SECONDS}s'")
 
-                # A named cursor keeps the result in Postgres, so only the rows
-                # we fetch are sent here. The extra row shows whether more exist.
+                # A named cursor keeps the result in Postgres and sends one row
+                # at a time, so very wide rows can't fill this server's memory.
                 with conn.cursor(name="model_query") as cursor:
+                    cursor.itersize = 1
                     cursor.execute(sql)
                     columns = [column.name for column in cursor.description]
-                    rows = cursor.fetchmany(MAX_ROWS + 1)
+                    rows, truncated = read_rows(cursor)
     except psycopg.errors.QueryCanceled:
         raise ToolError(
             f"Query exceeded the {TIMEOUT_SECONDS}-second limit. Try filtering "
             "earlier, reducing the date range or aggregating before joining."
+        ) from None
+    # psycopg counts these as OperationalError too, but the warehouse is fine.
+    except (
+        psycopg.errors.OutOfMemory,
+        psycopg.errors.ConfigurationLimitExceeded,
+        psycopg.errors.ProgramLimitExceeded,
+    ):
+        raise ToolError(
+            "The query needs too much memory or disk space. Try filtering or "
+            "aggregating earlier, or selecting fewer columns and shorter text."
         ) from None
     except psycopg.OperationalError:
         logger.exception("lost the warehouse while running a query")
@@ -202,17 +209,20 @@ def run_query(sql: str) -> dict[str, Any]:
             "describe_table to check table and column names."
         ) from None
 
-    returned = fit_to_size(rows[:MAX_ROWS])
-    truncated = len(rows) > len(returned)
+    if truncated and not rows:
+        raise ToolError(
+            "A single row is too large to return. Select fewer columns, "
+            "or shorten long text."
+        )
     result = {
         "columns": columns,
-        "rows": returned,
-        "returned_row_count": len(returned),
+        "rows": rows,
+        "returned_row_count": len(rows),
         "truncated": truncated,
     }
     if truncated:
         result["message"] = (
-            f"Additional rows exist. Results were capped at {len(returned)} rows. "
+            f"Additional rows exist. Results were capped at {len(rows)} rows. "
             "Aggregate the results or apply more specific filters."
         )
     return result

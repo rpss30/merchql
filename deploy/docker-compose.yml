@@ -1,0 +1,114 @@
+# The live demo: the web app and its own Postgres.
+# It runs next to another project on a small server, so both have hard limits,
+# and memswap_limit equal to mem_limit keeps them from filling the swap.
+name: merchql
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+services:
+  merchql-web:
+    image: ghcr.io/rpss30/merchql:${MERCHQL_IMAGE_TAG:-latest}
+    container_name: merchql-web
+    restart: unless-stopped
+    environment:
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:?set it in .env.production}
+      DEMO_DAILY_CAP: ${DEMO_DAILY_CAP:-3.00}
+      DEMO_ACCESS_CODE: ${DEMO_ACCESS_CODE:-}
+      MERCHQL_DB: merchql
+      MERCHQL_ROLE: merchql_reader
+      MERCHQL_CONTEXT: contexts/retail_uk.md
+      PGHOST: merchql-db
+      PGPASSWORD: ${READER_PASSWORD:?set it in .env.production}
+    # No published port: only the proxy on the edge network can reach it.
+    networks:
+      - edge
+      - database
+    volumes:
+      - demo_data:/data
+    depends_on:
+      merchql-db:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - import urllib.request; urllib.request.urlopen("http://127.0.0.1:8000/api/health", timeout=10)
+      interval: 60s
+      timeout: 15s
+      retries: 3
+      start_period: 30s
+    init: true
+    read_only: true
+    tmpfs:
+      - /tmp:size=16m
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 100
+    mem_limit: 384m
+    memswap_limit: 384m
+    logging: *logging
+
+  merchql-db:
+    image: postgres:16
+    container_name: merchql-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: merchql
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env.production}
+      # Not used by Postgres itself. load_data.sh gives it to the reader role.
+      READER_PASSWORD: ${READER_PASSWORD:?set it in .env.production}
+    # Each Postgres process may use 48 MB (ulimit counts in KB). A query that
+    # asks for more gets an error the agent can read. Without this, the kernel
+    # would kill a process and Postgres would restart.
+    entrypoint: ["bash", "-c", 'ulimit -d 49152 && exec docker-entrypoint.sh "$$@"', "--"]
+    command:
+      - postgres
+      - -c
+      - shared_buffers=32MB
+      - -c
+      - maintenance_work_mem=16MB
+      - -c
+      - max_connections=20
+      # Parallel queries would multiply the memory that one question can use.
+      - -c
+      - max_parallel_workers_per_gather=0
+      # Stops one query from filling the server's disk with temporary files.
+      - -c
+      - temp_file_limit=1GB
+      - -c
+      - max_wal_size=256MB
+    networks:
+      - database
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "merchql"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    memswap_limit: 256m
+    logging: *logging
+
+networks:
+  # Created by the other project. Its proxy forwards our address to merchql-web.
+  edge:
+    external: true
+    name: ${EDGE_NETWORK:-joblens_edge}
+  # No way out to the internet.
+  database:
+    internal: true
+
+volumes:
+  demo_data:
+  postgres_data:

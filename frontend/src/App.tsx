@@ -92,7 +92,7 @@ function Demo({ content, status }: { content: Content; status: Status }) {
         )}
         {view === "data" && <Data />}
         {view === "break" && <BreakIt attacks={content.attacks} />}
-        {view === "how" && <HowItWorks evals={content.evals} links={content.links} />}
+        {view === "how" && <HowItWorks {...content} />}
       </main>
       {showPanel && (
         <Explain turn={turn} onClose={() => setExplained(null)} />

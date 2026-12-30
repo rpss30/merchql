@@ -1,0 +1,7 @@
+# What the agent, the MCP server and the web demo need to run
+anthropic==2.25.0
+fastapi==0.169.1
+mcp==2.4.1
+psycopg[binary]==3.3.11
+sqlglot==30.41.0
+uvicorn==0.58.0
