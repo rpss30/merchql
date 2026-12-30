@@ -75,6 +75,7 @@ def fails(claude, message, **options):
     asyncio.run(run())
 
 
+@pytest.mark.warehouse
 def test_runs_the_query_and_sends_the_result_back():
     claude = ScriptedClaude(queries("SELECT 1 AS n"), says("It is 1."))
     answer = ask(claude)
@@ -92,6 +93,7 @@ def test_runs_the_query_and_sends_the_result_back():
     assert '"rows"' in result["content"][0]["content"]
 
 
+@pytest.mark.warehouse
 def test_a_failed_query_goes_back_as_an_error():
     claude = ScriptedClaude(
         queries("SELECT revenue FROM mart.fact_sales"), says("Sorry.")
@@ -113,6 +115,7 @@ def test_reports_each_tool_call_before_the_answer():
     assert [call.arguments["sql"] for call in reported] == ["SELECT 1", "SELECT 2"]
 
 
+@pytest.mark.warehouse
 def test_stops_at_the_tool_call_limit(monkeypatch):
     monkeypatch.setattr(agent, "MAX_TOOL_CALLS", 2)
     claude = ScriptedClaude(
@@ -172,6 +175,7 @@ def test_an_incomplete_reply_is_not_treated_as_an_answer():
     fails(claude, "max_tokens")
 
 
+@pytest.mark.warehouse
 def test_the_command_line_shows_the_rows_of_the_last_query(capsys):
     answer = ask(ScriptedClaude(queries("SELECT 7 AS total"), says("It is 7.")))
     answer.fields.update(assumption=None, alternatives=[], result_title="Total")

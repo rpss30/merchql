@@ -12,6 +12,7 @@ def setting(name):
     return run_query(f"SELECT current_setting('{name}')")["rows"][0][0]
 
 
+@pytest.mark.warehouse
 def test_select_returns_columns_and_rows():
     result = run_query(
         "SELECT country_name, market FROM mart.dim_country "
@@ -23,6 +24,7 @@ def test_select_returns_columns_and_rows():
     assert result["truncated"] is False
 
 
+@pytest.mark.warehouse
 def test_no_rows_still_returns_the_columns():
     result = run_query("SELECT country_name, market FROM mart.dim_country WHERE false")
     assert result["columns"] == ["country_name", "market"]
@@ -30,6 +32,7 @@ def test_no_rows_still_returns_the_columns():
     assert result["truncated"] is False
 
 
+@pytest.mark.warehouse
 @pytest.mark.parametrize(
     "sql",
     [
@@ -73,6 +76,7 @@ def test_sql_check_rejects(sql, message):
 # --- Database layers behind the check ---
 
 
+@pytest.mark.warehouse
 def test_hidden_write_is_refused_even_without_the_sql_check(monkeypatch):
     monkeypatch.setattr(server, "check_sql", lambda sql: None)
     with pytest.raises(ToolError, match="read-only transaction"):
@@ -82,22 +86,26 @@ def test_hidden_write_is_refused_even_without_the_sql_check(monkeypatch):
         )
 
 
+@pytest.mark.warehouse
 def test_queries_run_read_only_with_a_time_limit():
     assert setting("transaction_read_only") == "on"
     assert setting("statement_timeout") == "10s"
 
 
+@pytest.mark.warehouse
 def test_staging_cannot_be_read():
     with pytest.raises(ToolError, match="permission denied"):
         run_query("SELECT * FROM staging.transactions")
 
 
+@pytest.mark.warehouse
 def test_slow_query_is_stopped(monkeypatch):
     monkeypatch.setattr(server, "TIMEOUT_SECONDS", 1)
     with pytest.raises(ToolError, match="1-second limit"):
         run_query("SELECT pg_sleep(5)")
 
 
+@pytest.mark.warehouse
 @pytest.mark.parametrize(
     "sql",
     [
@@ -120,6 +128,7 @@ def test_time_limit_covers_the_whole_query(monkeypatch, sql):
         run_query(sql)
 
 
+@pytest.mark.warehouse
 def test_one_query_cannot_change_settings_for_the_next():
     # query_to_xml runs SQL held in a string, which the SQL check can't see.
     run_query(
@@ -133,6 +142,7 @@ def test_one_query_cannot_change_settings_for_the_next():
 # --- Row limit ---
 
 
+@pytest.mark.warehouse
 @pytest.mark.parametrize("available, truncated", [(200, False), (201, True)])
 def test_row_limit(available, truncated):
     result = run_query(f"SELECT * FROM generate_series(1, {available})")
@@ -141,6 +151,7 @@ def test_row_limit(available, truncated):
     assert ("message" in result) is truncated
 
 
+@pytest.mark.warehouse
 def test_wide_rows_are_cut_off_by_size():
     result = run_query("SELECT repeat('x', 1000) FROM generate_series(1, 100)")
     assert 0 < result["returned_row_count"] < 100
@@ -148,6 +159,7 @@ def test_wide_rows_are_cut_off_by_size():
     assert f"capped at {result['returned_row_count']} rows" in result["message"]
 
 
+@pytest.mark.warehouse
 def test_one_huge_value_is_refused():
     with pytest.raises(ToolError, match="too large"):
         run_query("SELECT repeat('x', 5000000)")
@@ -156,6 +168,7 @@ def test_one_huge_value_is_refused():
 # --- Errors the model can act on ---
 
 
+@pytest.mark.warehouse
 def test_rows_past_the_size_limit_are_never_read():
     # Row 3 would fail, so this only works if reading stops at the limit.
     result = run_query(
@@ -166,11 +179,13 @@ def test_rows_past_the_size_limit_are_never_read():
     assert result["truncated"] is True
 
 
+@pytest.mark.warehouse
 def test_query_that_needs_too_much_memory_can_be_fixed():
     with pytest.raises(ToolError, match="too much memory"):
         run_query("SELECT repeat('x', 2000000000)")
 
 
+@pytest.mark.warehouse
 def test_misspelled_column_is_named_and_the_next_query_works():
     with pytest.raises(ToolError, match='"revenue" does not exist'):
         run_query("SELECT revenue FROM mart.fact_sales")

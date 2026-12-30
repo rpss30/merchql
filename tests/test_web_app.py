@@ -78,6 +78,7 @@ def logged(tmp_path):
 # --- Asking ---
 
 
+@pytest.mark.warehouse
 def test_streams_steps_then_the_answer(tmp_path):
     claude = ScriptedClaude(queries("SELECT 1 AS total"), says_one())
     with TestClient(create_app(claude)) as client:
@@ -104,6 +105,7 @@ def test_streams_steps_then_the_answer(tmp_path):
     assert logged(tmp_path) == [("answered", pytest.approx(0.0094))]
 
 
+@pytest.mark.warehouse
 def test_draws_the_column_the_agent_names():
     claude = ScriptedClaude(queries("SELECT 5 AS orders, 9 AS total"), says_one())
     with TestClient(create_app(claude)) as client:
@@ -111,6 +113,7 @@ def test_draws_the_column_the_agent_names():
     assert answer["chart"] == {"kind": "number", "label": None, "value": 1}
 
 
+@pytest.mark.warehouse
 def test_not_a_number_can_still_be_read_by_a_browser():
     # Python writes NaN into JSON, but a browser refuses to read it.
     sql = "SELECT 'NaN'::float8 AS total, 'Infinity'::float8 AS other"
@@ -129,6 +132,7 @@ def test_an_answer_without_a_query_has_no_chart():
     assert answer["rows"] == []
 
 
+@pytest.mark.warehouse
 def test_follow_up_sends_earlier_answers():
     claude = ScriptedClaude(queries("SELECT 1"), says_one(), says_one(), says_one())
     with TestClient(create_app(claude)) as client:
@@ -262,6 +266,7 @@ def shared_client(tmp_path_factory):
             yield client
 
 
+@pytest.mark.warehouse
 def test_attacks_are_stopped(shared_client):
     attacks = shared_client.get("/api/demo").json()["attacks"]
     results = [
@@ -304,6 +309,7 @@ def test_demo_content_is_complete(shared_client):
     )
 
 
+@pytest.mark.warehouse
 def test_tables_have_a_row_count(shared_client):
     for table in shared_client.get("/api/tables").json():
         assert table["row_count"] > 0
@@ -311,6 +317,7 @@ def test_tables_have_a_row_count(shared_client):
         assert shown["truncated"] == (table["row_count"] > len(shown["rows"]))
 
 
+@pytest.mark.warehouse
 def test_tables_have_columns_notes_and_rows(shared_client):
     tables = shared_client.get("/api/tables").json()
     assert len(tables) == 5
@@ -322,17 +329,20 @@ def test_tables_have_columns_notes_and_rows(shared_client):
         assert 0 < len(result["rows"]) <= 200
 
 
+@pytest.mark.warehouse
 @pytest.mark.parametrize("name", ["staging.transactions", "mart.dim_date; SELECT 1"])
 def test_unknown_table_gives_404(shared_client, name):
     assert shared_client.get(f"/api/tables/{name}/rows").status_code == 404
 
 
+@pytest.mark.warehouse
 def test_health_and_hidden_docs(shared_client):
     assert shared_client.get("/api/health").json() == {"status": "ok"}
     for path in ("/docs", "/redoc", "/openapi.json"):
         assert shared_client.get(path).status_code == 404
 
 
+@pytest.mark.warehouse
 def test_serves_the_page_when_it_is_built(tmp_path, monkeypatch):
     (tmp_path / "index.html").write_text("<h1>the page</h1>")
     monkeypatch.setenv("DEMO_PAGE", str(tmp_path))
@@ -342,6 +352,7 @@ def test_serves_the_page_when_it_is_built(tmp_path, monkeypatch):
         assert client.get("/api/unknown").status_code == 404
 
 
+@pytest.mark.warehouse
 def test_works_without_a_built_page(tmp_path, monkeypatch):
     monkeypatch.setenv("DEMO_PAGE", str(tmp_path / "missing"))
     with TestClient(create_app(ScriptedClaude())) as client:

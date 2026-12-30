@@ -1,5 +1,6 @@
 # Everything, including data preparation and tests
 -r requirements-web.txt
+httpx==0.28.1
 openpyxl==3.1.5
 pandas==3.0.6
 pytest==9.2.0
