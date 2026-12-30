@@ -11,6 +11,7 @@ here may print to stdout. Logs go to stderr.
 import json
 import logging
 import os
+from contextlib import closing
 from pathlib import Path
 from typing import Any
 
@@ -91,13 +92,13 @@ def table_notes(name):
     return None
 
 
-def read_rows(cursor):
+def read_rows(stream):
     """Return the leading rows that fit both limits, and whether more exist.
 
     The row limit alone isn't enough, because one text value can be huge.
     """
     rows, size = [], 0
-    for row in cursor:
+    for row in stream:
         # default=str covers dates, which json can't write by itself.
         size += len(json.dumps(row, default=str))
         if len(rows) == MAX_ROWS or size > MAX_RESULT_CHARACTERS:
@@ -178,13 +179,19 @@ def run_query(sql: str) -> dict[str, Any]:
             with conn.transaction(force_rollback=True):
                 conn.execute(f"SET LOCAL statement_timeout = '{TIMEOUT_SECONDS}s'")
 
-                # A named cursor keeps the result in Postgres and sends one row
-                # at a time, so very wide rows can't fill this server's memory.
-                with conn.cursor(name="model_query") as cursor:
-                    cursor.itersize = 1
+                # stream() receives one row at a time, so very wide rows can't
+                # fill this server's memory. It is still a single statement, so
+                # the time limit covers all of it. Closing it stops the query.
+                cursor = conn.cursor()
+                with closing(cursor.stream(sql)) as stream:
+                    rows, truncated = read_rows(stream)
+
+                # Column names arrive with the first row. If there were no rows,
+                # a named cursor gets them without running the query again.
+                if cursor.description is None:
+                    cursor = conn.cursor(name="columns_only")
                     cursor.execute(sql)
-                    columns = [column.name for column in cursor.description]
-                    rows, truncated = read_rows(cursor)
+                columns = [column.name for column in cursor.description]
     except psycopg.errors.QueryCanceled:
         raise ToolError(
             f"Query exceeded the {TIMEOUT_SECONDS}-second limit. Try filtering "

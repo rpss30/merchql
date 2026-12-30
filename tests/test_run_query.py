@@ -23,6 +23,13 @@ def test_select_returns_columns_and_rows():
     assert result["truncated"] is False
 
 
+def test_no_rows_still_returns_the_columns():
+    result = run_query("SELECT country_name, market FROM mart.dim_country WHERE false")
+    assert result["columns"] == ["country_name", "market"]
+    assert result["rows"] == []
+    assert result["truncated"] is False
+
+
 @pytest.mark.parametrize(
     "sql",
     [
@@ -68,7 +75,7 @@ def test_sql_check_rejects(sql, message):
 
 def test_hidden_write_is_refused_even_without_the_sql_check(monkeypatch):
     monkeypatch.setattr(server, "check_sql", lambda sql: None)
-    with pytest.raises(ToolError, match="WITH"):
+    with pytest.raises(ToolError, match="read-only transaction"):
         run_query(
             "WITH d AS (DELETE FROM mart.fact_sales WHERE false RETURNING *) "
             "SELECT * FROM d"
@@ -89,6 +96,28 @@ def test_slow_query_is_stopped(monkeypatch):
     monkeypatch.setattr(server, "TIMEOUT_SECONDS", 1)
     with pytest.raises(ToolError, match="1-second limit"):
         run_query("SELECT pg_sleep(5)")
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        # Many quick rows that are slow together.
+        "SELECT n, pg_sleep(0.3) FROM generate_series(1, 10) AS n",
+        # The first row turns the time limit off, inside SQL that the check can't see.
+        """
+        SELECT CASE WHEN n = 1
+            THEN query_to_xml(
+                'SELECT set_config(''statement_timeout'', ''0'', false)', true, true, ''
+            )::text
+            ELSE pg_sleep(3)::text END
+        FROM generate_series(1, 2) AS n
+        """,
+    ],
+)
+def test_time_limit_covers_the_whole_query(monkeypatch, sql):
+    monkeypatch.setattr(server, "TIMEOUT_SECONDS", 1)
+    with pytest.raises(ToolError, match="exceeded the 1-second limit"):
+        run_query(sql)
 
 
 def test_one_query_cannot_change_settings_for_the_next():
