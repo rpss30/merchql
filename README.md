@@ -2,13 +2,16 @@
 
 A store manager asks a sales question in plain English. An LLM agent answers it by writing SQL and running it on a Postgres warehouse, through an [MCP](https://modelcontextprotocol.io) server with three read-only, guarded tools.
 
-![The agent answering "What % of our sales get returned?"](docs/demo.gif)
+**[Try the live demo](https://merchql.duckdns.org)**. You can ask a question, or attack the database from the "Try to break it" page.
+
+![The demo answering "Which country outside the UK is our best market?"](docs/demo.gif)
 
 ## How it works
 
 ```mermaid
 flowchart TB
-    U[Manager] <--> A[LLM agent, or another<br/>MCP host such as<br/>Claude Desktop]
+    U[Manager] <--> W[Web page] <--> A[LLM agent]
+    D[Another MCP host,<br/>such as Claude Desktop] <--> S
     A <--> S[MCP server<br/>list_tables<br/>describe_table<br/>run_query]
     S <-->|read-only role| M[(Star schema<br/>mart)]
     R[Raw data] --> C[Cleaning] --> M
@@ -16,14 +19,34 @@ flowchart TB
 
 The agent and server contain no table names or business rules. Those live in one context file per warehouse. More detail: [design](docs/mcp-design.md), [data model](docs/data_model.md).
 
+| Part | Where |
+|---|---|
+| MCP server | `server.py` |
+| Agent | `agent.py` |
+| Demo's web API, in FastAPI | `web/` |
+| Demo's page, in React and TypeScript | `frontend/` |
+| Containers and server guide | `Dockerfile`, `deploy/` |
+
 ## Guardrails
 
 - **SELECT-only check:** a SQL parser rejects writes, multiple statements and settings changes.
 - **Read-only role:** Postgres itself blocks writes, any table outside the five in `mart`, and access to other sessions.
 - **Timeout:** queries stop after 10 seconds.
 - **Size limit:** at most 200 rows and 30,000 characters, and the model is told when rows were cut off.
-- **Cost limit:** at most 10 tool calls and 15 cents per question. Most cost 2 to 4 cents.
+- **Cost limit:** at most 10 tool calls and 15 cents per question. Most cost 1 to 4 cents.
 - **Clear errors:** a failed query returns what went wrong, so the model can fix it.
+
+## Live demo
+
+The demo is public, so it also needs limits on spending and abuse:
+
+- **Daily budget:** $3 across all visitors. A question only starts if its largest possible cost still fits.
+- **Visitor limits:** 5 questions in 10 minutes and 20 a day for each IP address. Two questions can run at once.
+- **Time limit:** 90 seconds per question.
+- **Private database:** Postgres has no open port and can't reach the internet.
+- **Privacy:** questions are kept for 30 days. IP addresses are never stored, only a code made with a random key that changes every day.
+
+It runs in Docker on a 2 GB server that it shares with another project, behind a Caddy proxy with HTTPS. Each container has a memory limit, and so does each Postgres process, so an oversized query gets an error instead of taking the server down. GitHub Actions tests every change and builds the image. Setup and operation: [deploy guide](deploy/README.md).
 
 ## Accuracy
 
@@ -67,6 +90,14 @@ npx @modelcontextprotocol/inspector .venv/bin/python server.py
 # Run the tests, then the eval (20 questions, about 40 cents)
 python -m pytest
 python -m evals.run_eval evals/questions.jsonl retail_uk --context contexts/retail_uk.md
+```
+
+To run the demo's web page, you also need Node.js 24:
+
+```bash
+pip install -r requirements-web.txt
+(cd frontend && npm ci && npm run build)
+uvicorn --factory web.app:create_app --no-access-log   # then open http://localhost:8000
 ```
 
 The database steps use the standard `PG*` variables. If your server requires passwords, set one for `merchql_reader` and add it to `~/.pgpass`.
