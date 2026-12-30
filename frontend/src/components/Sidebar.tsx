@@ -19,8 +19,11 @@ export function Sidebar({ view, examples, canAsk, onAsk }: Props) {
   return (
     <div className={styles.sidebar}>
       <div className={styles.brand}>
-        <img src="/icon.svg" alt="" width="26" height="26" />
-        MerchQL
+        {/* No # in the address, so the browser loads the page again. */}
+        <a href="/">
+          <img src="/icon.svg" alt="" width="26" height="26" />
+          MerchQL
+        </a>
       </div>
       <nav className={styles.nav} aria-label="Main">
         {VIEWS.map(({ id, name }) => (

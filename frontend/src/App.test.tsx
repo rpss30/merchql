@@ -226,6 +226,12 @@ test("an answer without a query has no chart or explanation", async () => {
   expect(screen.queryByText("No rows came back.")).toBeNull();
 });
 
+test("the logo links to the home page", async () => {
+  await open();
+  const logo = screen.getByRole("link", { name: "MerchQL" });
+  expect(logo.getAttribute("href")).toBe("/");
+});
+
 test("an example in the sidebar is asked, from any page", async () => {
   location.hash = "#how";
   render(<App />);
