@@ -59,6 +59,7 @@ def test_row_order_matters_only_for_rankings():
     assert rows_match(GOLD, GOLD, ordered=True)
 
 
+@pytest.mark.warehouse
 @pytest.mark.parametrize("item", QUESTIONS, ids=lambda item: item["id"])
 def test_gold_sql_scores_as_correct(item):
     rows = run_query(item["gold_sql"])["rows"]
@@ -91,12 +92,14 @@ def run(monkeypatch, tool_calls=None, error=None, gold_sql="SELECT 1"):
     return asyncio.run(go())
 
 
+@pytest.mark.warehouse
 def test_the_last_successful_query_is_scored(monkeypatch):
     calls = [query("first", [[2]]), query("second", [[1]]), query("third", None)]
     assert last_query(calls).arguments["sql"] == "second"
     assert run(monkeypatch, calls)["status"] == "passed"
 
 
+@pytest.mark.warehouse
 def test_wrong_answers_and_crashes_are_kept_apart(monkeypatch, capsys):
     wrong = run(monkeypatch, [query("SELECT 2", [[2]])])
     no_query = run(monkeypatch, [])
@@ -114,6 +117,7 @@ def test_wrong_answers_and_crashes_are_kept_apart(monkeypatch, capsys):
     assert "Cost: $0.04" in report
 
 
+@pytest.mark.warehouse
 def test_held_out_failures_do_not_show_details(monkeypatch, capsys):
     record = run(monkeypatch, [query("SELECT 2", [[2]])])
     print_report([{**record, "held_out": True}])

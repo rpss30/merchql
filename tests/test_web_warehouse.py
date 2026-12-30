@@ -33,6 +33,7 @@ def server_pids():
     return [int(pid) for pid in found.stdout.split()]
 
 
+@pytest.mark.warehouse
 def test_works_like_an_mcp_client():
     async def run():
         async with running_warehouse() as warehouse:
@@ -44,6 +45,7 @@ def test_works_like_an_mcp_client():
     asyncio.run(run())
 
 
+@pytest.mark.warehouse
 def test_recovers_after_the_server_is_killed():
     async def run():
         async with running_warehouse() as warehouse:

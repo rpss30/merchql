@@ -9,6 +9,7 @@ from server import describe_table, list_tables
 CONTEXT = "contexts/retail_uk.md"
 
 
+@pytest.mark.warehouse
 def test_list_tables_returns_the_five_mart_tables():
     assert list_tables() == [
         "mart.dim_country",
@@ -19,6 +20,7 @@ def test_list_tables_returns_the_five_mart_tables():
     ]
 
 
+@pytest.mark.warehouse
 def test_describe_table_returns_columns_and_types_in_order():
     # With no context file set, there are no notes. This is the eval baseline.
     assert describe_table("mart.dim_country") == {
@@ -30,6 +32,7 @@ def test_describe_table_returns_columns_and_types_in_order():
     }
 
 
+@pytest.mark.warehouse
 def test_every_table_has_its_own_notes(monkeypatch):
     monkeypatch.setattr(server, "CONTEXT_FILE", CONTEXT)
     notes = [describe_table(name)["notes"] for name in list_tables()]
@@ -38,6 +41,7 @@ def test_every_table_has_its_own_notes(monkeypatch):
     assert not any("## " in note for note in notes)
 
 
+@pytest.mark.warehouse
 def test_a_table_missing_from_the_context_file_has_no_notes(monkeypatch, tmp_path):
     path = tmp_path / "context.md"
     path.write_text("# Intro\n\n## mart.fact_sales\n\nOne row per line.\n")
@@ -46,6 +50,7 @@ def test_a_table_missing_from_the_context_file_has_no_notes(monkeypatch, tmp_pat
     assert "notes" not in describe_table("mart.dim_date")
 
 
+@pytest.mark.warehouse
 @pytest.mark.parametrize(
     "name", ["mart.sales", "fact_sales", "staging.transactions", "x' OR '1'='1"]
 )

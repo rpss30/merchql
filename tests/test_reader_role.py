@@ -9,6 +9,8 @@ import os
 import psycopg
 import pytest
 
+pytestmark = pytest.mark.warehouse  # every test in this file
+
 DATABASE = os.environ.get("MERCHQL_DB", "merchql")
 
 MART_TABLES = [
