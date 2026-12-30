@@ -127,6 +127,21 @@ def test_one_huge_value_is_refused():
 # --- Errors the model can act on ---
 
 
+def test_rows_past_the_size_limit_are_never_read():
+    # Row 3 would fail, so this only works if reading stops at the limit.
+    result = run_query(
+        "SELECT CASE WHEN n < 3 THEN repeat('x', 20000) ELSE (1 / (n - n))::text END "
+        "FROM generate_series(1, 5) AS n"
+    )
+    assert result["returned_row_count"] == 1
+    assert result["truncated"] is True
+
+
+def test_query_that_needs_too_much_memory_can_be_fixed():
+    with pytest.raises(ToolError, match="too much memory"):
+        run_query("SELECT repeat('x', 2000000000)")
+
+
 def test_misspelled_column_is_named_and_the_next_query_works():
     with pytest.raises(ToolError, match='"revenue" does not exist'):
         run_query("SELECT revenue FROM mart.fact_sales")

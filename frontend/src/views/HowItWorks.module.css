@@ -123,6 +123,12 @@ ol.path[data-shown] {
   padding-top: 20px;
   border-top: 1px solid var(--line);
 }
+.soft + h2 {
+  margin-top: 44px;
+}
+.source a {
+  color: var(--spot-ink);
+}
 .links a {
   color: var(--spot-ink);
   font-weight: 600;

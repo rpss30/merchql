@@ -297,6 +297,11 @@ def test_demo_content_is_complete(shared_client):
     assert [len(row["runs"]) for row in content["evals"]] == [3, 3]
     assert all(row["label"] and row["total"] == 30 for row in content["evals"])
     assert content["links"].keys() == {"github", "linkedin"}
+    # The dataset's licence asks for all of these.
+    assert all(
+        content["source"][field]
+        for field in ("name", "url", "author", "licence", "licence_url", "changes")
+    )
 
 
 def test_tables_have_a_row_count(shared_client):

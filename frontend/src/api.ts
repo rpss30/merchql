@@ -79,6 +79,14 @@ export type Content = {
   examples: { title: string; questions: string[] }[];
   attacks: Attack[];
   evals: { label: string; runs: number[]; total: number }[];
+  source: {
+    name: string;
+    url: string;
+    author: string;
+    licence: string;
+    licence_url: string;
+    changes: string;
+  };
   links: { github: string; linkedin: string };
 };
 

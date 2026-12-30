@@ -35,10 +35,10 @@ const percent = (runs: number[], total: number) =>
 
 const list = (runs: number[]) => `${runs.slice(0, -1).join(", ")} and ${runs.at(-1)}`;
 
-type Props = Pick<Content, "evals" | "links">;
+type Props = Pick<Content, "evals" | "links" | "source">;
 
 /** How a question is answered, what protects the data, and how it scored. */
-export function HowItWorks({ evals, links }: Props) {
+export function HowItWorks({ evals, links, source }: Props) {
   const page = useRef<HTMLDivElement>(null);
   useReveal(page);
   return (
@@ -95,6 +95,12 @@ export function HowItWorks({ evals, links }: Props) {
       <p className={`reveal ${styles.soft}`}>
         This is a small test. The questions, their checked answers and the scoring code
         are all in the repository.
+      </p>
+
+      <h2 className="reveal">Where the data comes from</h2>
+      <p className={`reveal ${styles.source}`}>
+        <a href={source.url}>{source.name}</a> by {source.author}, shared under{" "}
+        <a href={source.licence_url}>{source.licence}</a>. {source.changes}
       </p>
 
       <p className={`reveal ${styles.links}`}>

@@ -1,0 +1,10 @@
+# Leave everything out, then let in only what the image needs.
+*
+!agent.py
+!server.py
+!requirements-web.txt
+!web/*.py
+!contexts
+!frontend
+frontend/node_modules
+frontend/dist

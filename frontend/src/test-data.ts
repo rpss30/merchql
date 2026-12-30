@@ -58,6 +58,14 @@ export const CONTENT: Content = {
     { label: "With definitions", runs: [29, 30, 30], total: 30 },
     { label: "Names only", runs: [27, 26, 26], total: 30 },
   ],
+  source: {
+    name: "Shop Data",
+    url: "https://example.com/data",
+    author: "Lee, A. (2020)",
+    licence: "CC BY 4.0",
+    licence_url: "https://example.com/licence",
+    changes: "Duplicates were removed.",
+  },
   links: { github: "https://example.com/code", linkedin: "https://example.com/me" },
 };
 
