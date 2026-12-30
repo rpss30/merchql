@@ -165,11 +165,11 @@ def main():
     # The agent passes these settings on to the MCP server it starts.
     os.environ.update(datasets[options.dataset])
     # Without --context this is the baseline, whatever the shell has set.
-    os.environ.pop("RETAILQ_CONTEXT", None)
+    os.environ.pop("MERCHQL_CONTEXT", None)
     if options.context:
         if not options.context.is_file():
             parser.error(f"no such context file: {options.context}")
-        os.environ["RETAILQ_CONTEXT"] = str(options.context.resolve())
+        os.environ["MERCHQL_CONTEXT"] = str(options.context.resolve())
 
     items = [json.loads(line) for line in options.questions.read_text().splitlines()]
     if options.only:

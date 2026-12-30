@@ -1,4 +1,4 @@
-"""Check that retailq_reader can read the mart tables and do nothing else.
+"""Check that merchql_reader can read the mart tables and do nothing else.
 
 These use a normal connection, not a read-only transaction, so a refusal comes
 from the role's own permissions. Run after scripts/build_database.sh.
@@ -9,7 +9,7 @@ import os
 import psycopg
 import pytest
 
-DATABASE = os.environ.get("RETAILQ_DB", "retailq")
+DATABASE = os.environ.get("MERCHQL_DB", "merchql")
 
 MART_TABLES = [
     "mart.fact_sales",
@@ -37,7 +37,7 @@ FORBIDDEN = [
 
 @pytest.fixture
 def connection():
-    conn = psycopg.connect(dbname=DATABASE, user="retailq_reader")
+    conn = psycopg.connect(dbname=DATABASE, user="merchql_reader")
     yield conn
     conn.rollback()
     conn.close()

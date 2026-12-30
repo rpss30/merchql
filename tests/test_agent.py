@@ -182,8 +182,8 @@ def test_the_command_line_shows_the_rows_of_the_last_query(capsys):
 
 
 def test_server_gets_warehouse_settings_but_not_the_api_key(monkeypatch):
-    monkeypatch.setenv("RETAILQ_DB", "other")
+    monkeypatch.setenv("MERCHQL_DB", "other")
     monkeypatch.setenv("ANTHROPIC_API_KEY", "not-a-real-key")
     settings = agent.server_parameters().env
-    assert settings["RETAILQ_DB"] == "other"
+    assert settings["MERCHQL_DB"] == "other"
     assert "ANTHROPIC_API_KEY" not in settings

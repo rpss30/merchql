@@ -206,7 +206,7 @@ def server_parameters():
     settings = {
         name: value
         for name, value in os.environ.items()
-        if name.startswith(("RETAILQ_", "PG"))
+        if name.startswith(("MERCHQL_", "PG"))
     }
     server = Path(__file__).with_name("server.py")
     return StdioServerParameters(

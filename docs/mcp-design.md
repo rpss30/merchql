@@ -1,4 +1,4 @@
-# RetailQ MCP Server — Design
+# MerchQL MCP Server — Design
 
 This document was written before the code, as the plan for it. The limits (200 rows, 10 seconds, 10 tool calls) were starting values, and they were kept after evaluation. Results are in the [README](../README.md#accuracy).
 
@@ -6,7 +6,7 @@ This document was written before the code, as the plan for it. The limits (200 r
 
 **Problem.** A retail store manager who knows the business but not SQL currently has to navigate predefined dashboards, filter reports by hand or rely on a data analyst to write SQL. Dashboards work for predefined metrics but are less flexible when a manager has an unexpected or specific question.
 
-**Purpose.** RetailQ's agent lets managers ask sales questions in plain English, such as:
+**Purpose.** MerchQL's agent lets managers ask sales questions in plain English, such as:
 
 - "How do sales trend month to month and year to year?"
 - "What were the top-selling products in 2011?"
@@ -22,14 +22,14 @@ An LLM answers by calling three read-only tools exposed through an MCP server. T
 User
   |
   v
-RetailQ Agent (MCP host, calls the LLM)
+MerchQL Agent (MCP host, calls the LLM)
   |
   v
 MCP Client
   |
   | stdio (JSON-RPC)
   v
-RetailQ MCP Server
+MerchQL MCP Server
   |
   | read-only role
   v
@@ -152,7 +152,7 @@ PostgreSQL refuses writes to the warehouse here even if the SQL check misses the
 
 ### 4.3 Read-only database role
 
-The server connects as a dedicated role, `retailq_reader`. It can connect to the database, use the `mart` schema and `SELECT` from the five tables. It can't write, create objects or read `staging`, and it owns nothing.
+The server connects as a dedicated role, `merchql_reader`. It can connect to the database, use the `mart` schema and `SELECT` from the five tables. It can't write, create objects or read `staging`, and it owns nothing.
 
 All queries run as this one role, and PostgreSQL lets a role see and cancel its own sessions. The build therefore removes access to the functions that show other sessions' queries or stop them.
 
@@ -278,8 +278,8 @@ Any MCP host can connect to the server, including Claude Desktop. Which rules st
 | Read-only transaction and role | PostgreSQL | Yes |
 | Tool errors | MCP server | Yes |
 | Table descriptions and data facts | MCP server | Yes, but the model may not follow them |
-| 10 tool calls per question | RetailQ agent | No |
-| Default definitions, no forecasting, answer style | RetailQ agent | No |
+| 10 tool calls per question | MerchQL agent | No |
+| Default definitions, no forecasting, answer style | MerchQL agent | No |
 
 Claude Desktop can't avoid the server's rules by writing different SQL, because every request goes through the same server and role. It uses its own instructions and loop, so it doesn't inherit the agent's rules.
 
