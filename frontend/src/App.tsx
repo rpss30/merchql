@@ -10,29 +10,37 @@ import { Data } from "./views/Data";
 import { HowItWorks } from "./views/HowItWorks";
 import styles from "./App.module.css";
 
-const messageOf = (error: unknown) =>
-  error instanceof ApiError ? error.message : "Something went wrong. Try again.";
+const asApiError = (error: unknown) =>
+  error instanceof ApiError
+    ? error
+    : new ApiError("unexpected", "Something went wrong. Try again.");
 
 /** Load what every page needs, then show the demo. */
 export function App() {
   const [loaded, setLoaded] = useState<[Content, Status] | null>(null);
-  const [problem, setProblem] = useState<string | null>(null);
+  const [problem, setProblem] = useState<ApiError | null>(null);
 
   function load() {
     setProblem(null);
     Promise.all([getContent(), getStatus()])
       .then(setLoaded)
-      .catch((error) => setProblem(messageOf(error)));
+      .catch((error) => setProblem(asApiError(error)));
   }
   useEffect(load, []);
 
   if (problem) {
     return (
       <div className={styles.problem} role="alert">
-        <p>{problem}</p>
-        <button className="pill" onClick={load}>
-          Try again
-        </button>
+        <p>{problem.message}</p>
+        {problem.code === "unknown_dataset" ? (
+          <a className="pill" href="/">
+            Go to the demo
+          </a>
+        ) : (
+          <button className="pill" onClick={load}>
+            Try again
+          </button>
+        )}
       </div>
     );
   }
@@ -73,6 +81,8 @@ function Demo({ content, status }: { content: Content; status: Status }) {
     <div className={`${styles.app} ${showPanel ? styles.withPanel : ""}`}>
       <Sidebar
         view={view}
+        dataset={content.dataset}
+        datasets={content.datasets}
         examples={content.examples}
         canAsk={!chat.busy && chat.open && !chat.codeNeeded}
         onAsk={askExample}

@@ -67,7 +67,7 @@
     display: none;
   }
   .nav {
-    grid-row: 3;
+    grid-row: 4;
     grid-column: 1 / -1;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     padding: 6px 6px max(6px, env(safe-area-inset-bottom));
