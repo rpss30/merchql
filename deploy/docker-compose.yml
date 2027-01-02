@@ -1,6 +1,7 @@
 # The live demo: the web app and its own Postgres.
-# It runs next to another project on a small server, so both have hard limits,
-# and memswap_limit equal to mem_limit keeps them from filling the swap.
+# It runs next to another project on a small server, so both have hard limits.
+# memswap_limit is memory and swap together. Keep it above mem_limit: when the two
+# were equal, Docker set no swap limit at all on the server.
 name: merchql
 
 x-logging: &logging
@@ -18,9 +19,8 @@ services:
       ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:?set it in .env.production}
       DEMO_DAILY_CAP: ${DEMO_DAILY_CAP:-3.00}
       DEMO_ACCESS_CODE: ${DEMO_ACCESS_CODE:-}
-      MERCHQL_DB: merchql
-      MERCHQL_ROLE: merchql_reader
-      MERCHQL_CONTEXT: contexts/retail_uk.md
+      # datasets.json names each dataset's database and role. The roles share a
+      # password, and each can read only its own dataset.
       PGHOST: merchql-db
       PGPASSWORD: ${READER_PASSWORD:?set it in .env.production}
     # No published port: only the proxy on the edge network can reach it.
@@ -52,7 +52,7 @@ services:
       - no-new-privileges:true
     pids_limit: 100
     mem_limit: 384m
-    memswap_limit: 384m
+    memswap_limit: 640m
     logging: *logging
 
   merchql-db:
@@ -62,7 +62,7 @@ services:
     environment:
       POSTGRES_DB: merchql
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set it in .env.production}
-      # Not used by Postgres itself. load_data.sh gives it to the reader role.
+      # Not used by Postgres itself. load_data.sh gives it to the reader roles.
       READER_PASSWORD: ${READER_PASSWORD:?set it in .env.production}
     # Each Postgres process may use 48 MB (ulimit counts in KB). A query that
     # asks for more gets an error the agent can read. Without this, the kernel
@@ -97,7 +97,7 @@ services:
     security_opt:
       - no-new-privileges:true
     mem_limit: 256m
-    memswap_limit: 256m
+    memswap_limit: 384m
     logging: *logging
 
 networks:
