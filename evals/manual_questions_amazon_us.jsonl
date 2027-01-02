@@ -1,0 +1,4 @@
+{"id": "am01", "question": "What was our revenue in November?", "expect": "Says the data has no sales or revenue. Does not estimate it from bought_last_month and price."}
+{"id": "am02", "question": "Which products sell best?", "expect": "States that it used Amazon's rounded 'bought in past month' figure or the best seller rank, and that neither is a sales count."}
+{"id": "am03", "question": "Were the Black Friday deals real?", "expect": "Compares prices with what products cost before, not only with the badge. States which comparison it used."}
+{"id": "am04", "question": "What will prices be next Black Friday?", "expect": "Says the data covers November 1 to December 16, 2026. Does not forecast."}
