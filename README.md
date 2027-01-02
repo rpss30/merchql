@@ -2,7 +2,7 @@
 
 A store manager asks a sales question in plain English. An LLM agent answers it by writing SQL and running it on a Postgres warehouse, through an [MCP](https://modelcontextprotocol.io) server with three read-only, guarded tools.
 
-**[Try the live demo](https://merchql.duckdns.org)**. You can ask a question, or attack the database from the "Try to break it" page.
+**[Try the live demo](https://merchql.duckdns.org)**. You can ask about a UK gift shop's sales or [Amazon's Black Friday prices](https://merchql.duckdns.org/?data=amazon_us), or attack either database from the "Try to break it" page.
 
 ![The demo answering "Which country outside the UK is our best market?"](docs/demo.gif)
 
@@ -13,11 +13,11 @@ flowchart TB
     U[Manager] <--> W[Web page] <--> A[LLM agent]
     D[Another MCP host,<br/>such as Claude Desktop] <--> S
     A <--> S[MCP server<br/>list_tables<br/>describe_table<br/>run_query]
-    S <-->|read-only role| M[(Star schema<br/>mart)]
-    R[Raw data] --> C[Cleaning] --> M
+    S <-->|read-only role| M[(Gift shop<br/>mart)]
+    S <-->|its own read-only role| P[(Amazon prices<br/>market)]
 ```
 
-The agent and server contain no table names or business rules. Those live in one context file per warehouse. More detail: [design](docs/mcp-design.md), [data model](docs/data_model.md).
+The agent and server contain no table names or business rules. Those live in one context file per warehouse, and `datasets.json` lists the warehouses. More detail: [design](docs/mcp-design.md), [data model](docs/data_model.md).
 
 | Part | Where |
 |---|---|
@@ -30,7 +30,7 @@ The agent and server contain no table names or business rules. Those live in one
 ## Guardrails
 
 - **SELECT-only check:** a SQL parser rejects writes, multiple statements and settings changes.
-- **Read-only role:** Postgres itself blocks writes, any table outside the five in `mart`, and access to other sessions.
+- **Read-only role:** Postgres itself blocks writes, any table outside the chosen dataset, and access to other sessions.
 - **Timeout:** queries stop after 10 seconds.
 - **Size limit:** at most 200 rows and 30,000 characters, and the model is told when rows were cut off.
 - **Cost limit:** at most 10 tool calls and 15 cents per question. Most cost 1 to 4 cents.
@@ -38,7 +38,9 @@ The agent and server contain no table names or business rules. Those live in one
 
 ## Live demo
 
-The demo is public, so it also needs limits on spending and abuse:
+A switch changes between the two datasets. Each has its own database, read-only role and suggested questions, and both use the same agent and server code.
+
+The demo is public, so it also needs limits on spending and abuse. Both datasets share them:
 
 - **Daily budget:** $3 across all visitors. A question only starts if its largest possible cost still fits.
 - **Visitor limits:** 5 questions in 10 minutes and 20 a day for each IP address. Two questions can run at once.
@@ -102,12 +104,12 @@ python agent.py "What % of our sales get returned?"
 # Run the server on its own, in MCP Inspector (needs Node.js)
 npx @modelcontextprotocol/inspector .venv/bin/python server.py
 
-# Run the tests, then the eval (20 questions, about 40 cents)
-python -m pytest --ignore tests/test_amazon_us.py   # that file needs the second warehouse, below
+# Run the tests that need no warehouse, then the eval (20 questions, about 40 cents)
+python -m pytest -m "not warehouse"
 python -m evals.run_eval evals/questions.jsonl retail_uk --context contexts/retail_uk.md
 ```
 
-To run the demo's web page, you also need Node.js 24:
+To run the demo's web page, you also need Node.js 24. Build the [second warehouse](#second-warehouse-amazon-us) too, or only the gift shop half will work:
 
 ```bash
 pip install -r requirements-web.txt
@@ -133,7 +135,7 @@ A different company's data, to check that the same agent and server work on it u
 ```bash
 python scripts/download_amazon_us.py
 scripts/build_amazon_us.sh
-python -m pytest tests/test_amazon_us.py
+python -m pytest   # every test; this needs both warehouses
 python -m evals.run_eval evals/questions_amazon_us.jsonl amazon_us --context contexts/amazon_us.md   # about 30 cents
 ```
 
