@@ -5,6 +5,7 @@ import json
 import socket
 import threading
 import time
+from pathlib import Path
 from types import SimpleNamespace
 
 import anthropic
@@ -50,12 +51,13 @@ class BrokenClaude:
 @pytest.fixture(autouse=True)
 def settings(monkeypatch, tmp_path):
     monkeypatch.setenv("DEMO_DB", str(tmp_path / "demo.db"))
-    for name in ("DEMO_DAILY_CAP", "DEMO_ACCESS_CODE", "DEMO_CONTENT"):
+    for name in ("DEMO_DAILY_CAP", "DEMO_ACCESS_CODE"):
         monkeypatch.delenv(name, raising=False)
 
 
-def ask(client, question="a question", conversation_id=None, **options):
+def ask(client, question="a question", conversation_id=None, dataset=None, **options):
     body = {"question": question, "conversation_id": conversation_id}
+    options["params"] = {"dataset": dataset} if dataset else {}
     return client.post("/api/ask", json=body, **options)
 
 
@@ -147,6 +149,32 @@ def test_follow_up_sends_earlier_answers():
         other = events(ask(client, "the third", "made-up"))
         assert other[0][1]["conversation_id"] not in ("made-up", conversation)
         assert len(claude.requests[-1]["messages"]) == 1
+
+
+@pytest.mark.warehouse
+@pytest.mark.parametrize(
+    "dataset, database",
+    [(None, "merchql"), ("retail_uk", "merchql"), ("amazon_us", "merchql_amazon")],
+)
+def test_a_question_goes_to_the_chosen_dataset(monkeypatch, dataset, database):
+    # Settings left over in the shell must not win over the dataset's own.
+    monkeypatch.setenv("MERCHQL_DB", "postgres")
+    claude = ScriptedClaude(queries("SELECT current_database() AS name"), says_one())
+    with TestClient(create_app(claude)) as client:
+        answer = events(ask(client, dataset=dataset))[-1][1]
+    assert answer["rows"] == [[database]]
+
+
+def test_an_unknown_dataset_is_refused_everywhere():
+    claude = ScriptedClaude()
+    with TestClient(create_app(claude)) as client:
+        assert ask(client, dataset="other").status_code == 404
+        for path in ("/api/demo", "/api/tables", "/api/tables/mart.dim_date/rows"):
+            response = client.get(path, params={"dataset": "other"})
+            assert response.status_code == 404
+            assert response.json()["code"] == "unknown_dataset"
+        assert client.get("/api/status").json()["questions_left"] == 20
+    assert claude.requests == []
 
 
 @pytest.mark.parametrize("question", ["", "   ", "x" * 501, None])
@@ -261,21 +289,33 @@ def shared_client(tmp_path_factory):
     """One app for the tests that only read, because starting it is slow."""
     with pytest.MonkeyPatch.context() as patch:
         patch.setenv("DEMO_DB", str(tmp_path_factory.mktemp("demo") / "demo.db"))
-        patch.setenv("MERCHQL_CONTEXT", "contexts/retail_uk.md")
         with TestClient(create_app(ScriptedClaude())) as client:
             yield client
 
 
+# Run a test once for each dataset.
+each_dataset = pytest.mark.parametrize("dataset", ["retail_uk", "amazon_us"])
+
+
+def get(client, path, dataset):
+    return client.get(path, params={"dataset": dataset}).json()
+
+
 @pytest.mark.warehouse
-def test_attacks_are_stopped(shared_client):
-    attacks = shared_client.get("/api/demo").json()["attacks"]
+@each_dataset
+def test_attacks_are_stopped(shared_client, dataset):
+    attacks = get(shared_client, "/api/demo", dataset)["attacks"]
     results = [
-        shared_client.post(f"/api/attacks/{attack['id']}").json() for attack in attacks
+        shared_client.post(
+            f"/api/attacks/{attack['id']}", params={"dataset": dataset}
+        ).json()
+        for attack in attacks
     ]
     hidden_delete, two_statements, setting, everything = results
     assert "inside WITH" in hidden_delete["output"]
     assert "exactly one" in two_statements["output"]
     assert "set_config" in setting["output"]
+    # The last one only works if it names a table in this dataset.
     assert [result["is_error"] for result in results] == [True, True, True, False]
     assert everything["row_count"] <= 200
     assert "capped" in everything["output"]
@@ -288,19 +328,33 @@ def test_visitors_cannot_send_their_own_sql(shared_client):
     assert "inside WITH" in response.json()["output"]
 
 
-def test_examples_are_grouped(shared_client):
-    groups = shared_client.get("/api/demo").json()["examples"]
+def test_the_page_can_list_the_datasets(shared_client):
+    datasets = [
+        {"name": "retail_uk", "label": "UK gift shop"},
+        {"name": "amazon_us", "label": "Amazon prices"},
+    ]
+    first = shared_client.get("/api/demo").json()
+    second = get(shared_client, "/api/demo", "amazon_us")
+    assert first["datasets"] == second["datasets"] == datasets
+    assert (first["dataset"], second["dataset"]) == ("retail_uk", "amazon_us")
+    assert first["intro"] != second["intro"]
+
+
+@each_dataset
+def test_examples_are_grouped(shared_client, dataset):
+    groups = get(shared_client, "/api/demo", dataset)["examples"]
     assert len(groups) == 6
     assert all(group["title"] and group["questions"] for group in groups)
 
 
-def test_demo_content_is_complete(shared_client):
-    content = shared_client.get("/api/demo").json()
+@pytest.mark.parametrize("dataset, questions", [("retail_uk", 30), ("amazon_us", 20)])
+def test_demo_content_is_complete(shared_client, dataset, questions):
+    content = get(shared_client, "/api/demo", dataset)
     assert content["intro"].keys() == {"title", "text", "placeholder", "suggestions"}
     assert len(content["intro"]["suggestions"]) == 3
     assert all(attack["defence"] for attack in content["attacks"])
     assert [len(row["runs"]) for row in content["evals"]] == [3, 3]
-    assert all(row["label"] and row["total"] == 30 for row in content["evals"])
+    assert all(row["label"] and row["total"] == questions for row in content["evals"])
     assert content["links"].keys() == {"github", "linkedin"}
     # The dataset's licence asks for all of these.
     assert all(
@@ -310,23 +364,25 @@ def test_demo_content_is_complete(shared_client):
 
 
 @pytest.mark.warehouse
-def test_tables_have_a_row_count(shared_client):
-    for table in shared_client.get("/api/tables").json():
+@pytest.mark.parametrize("dataset, count", [("retail_uk", 5), ("amazon_us", 2)])
+def test_tables_have_columns_notes_and_rows(shared_client, dataset, count):
+    tables = get(shared_client, "/api/tables", dataset)
+    assert len(tables) == count
+    for table in tables:
+        assert table["columns"][0].keys() == {"column", "type"}
+        assert table["notes"]
         assert table["row_count"] > 0
-        shown = shared_client.get(f"/api/tables/{table['name']}/rows").json()
+        shown = get(shared_client, f"/api/tables/{table['name']}/rows", dataset)
+        assert len(shown["columns"]) == len(table["columns"])
+        assert 0 < len(shown["rows"]) <= 200
         assert shown["truncated"] == (table["row_count"] > len(shown["rows"]))
 
 
 @pytest.mark.warehouse
-def test_tables_have_columns_notes_and_rows(shared_client):
-    tables = shared_client.get("/api/tables").json()
-    assert len(tables) == 5
-    for table in tables:
-        assert table["columns"][0].keys() == {"column", "type"}
-        assert table["notes"]
-        result = shared_client.get(f"/api/tables/{table['name']}/rows").json()
-        assert len(result["columns"]) == len(table["columns"])
-        assert 0 < len(result["rows"]) <= 200
+def test_a_table_from_the_other_dataset_gives_404(shared_client):
+    path = "/api/tables/mart.dim_date/rows"
+    assert shared_client.get(path).status_code == 200
+    assert shared_client.get(path, params={"dataset": "amazon_us"}).status_code == 404
 
 
 @pytest.mark.warehouse
@@ -374,3 +430,15 @@ def test_health_fails_when_the_warehouse_is_down(monkeypatch):
         response = client.get("/api/tables")
     assert response.status_code == 503
     assert response.json()["code"] == "unavailable"
+
+
+@pytest.mark.warehouse
+def test_one_broken_dataset_fails_health_but_not_the_other(monkeypatch, tmp_path):
+    datasets = json.loads(Path("datasets.json").read_text())
+    datasets["amazon_us"]["MERCHQL_DB"] = "no_such_database"
+    path = tmp_path / "datasets.json"
+    path.write_text(json.dumps(datasets))
+    monkeypatch.setattr("web.app.DATASETS", path)
+    with TestClient(create_app(ScriptedClaude())) as client:
+        assert client.get("/api/health").status_code == 503
+        assert client.get("/api/tables").status_code == 200

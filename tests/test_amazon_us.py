@@ -32,7 +32,7 @@ FORBIDDEN = [
 @pytest.fixture
 def amazon(monkeypatch):
     """Point the server at this warehouse, using the eval runner's settings."""
-    with open("evals/datasets.json") as file:
+    with open("datasets.json") as file:
         settings = json.load(file)["amazon_us"]
     monkeypatch.setattr(server, "DATABASE", settings["MERCHQL_DB"])
     monkeypatch.setattr(server, "SCHEMA", settings["MERCHQL_SCHEMA"])
