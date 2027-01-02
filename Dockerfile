@@ -12,7 +12,7 @@ FROM python:3.14-slim
 WORKDIR /app
 COPY requirements-web.txt ./
 RUN pip install --no-cache-dir -r requirements-web.txt
-COPY agent.py server.py ./
+COPY agent.py server.py datasets.json ./
 COPY web/ web/
 COPY contexts/ contexts/
 COPY --from=page /page/dist frontend/dist

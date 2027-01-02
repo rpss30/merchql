@@ -1,0 +1,14 @@
+{
+  "retail_uk": {
+    "MERCHQL_DB": "merchql",
+    "MERCHQL_SCHEMA": "mart",
+    "MERCHQL_ROLE": "merchql_reader",
+    "MERCHQL_CONTEXT": "contexts/retail_uk.md"
+  },
+  "amazon_us": {
+    "MERCHQL_DB": "merchql_amazon",
+    "MERCHQL_SCHEMA": "market",
+    "MERCHQL_ROLE": "merchql_amazon_reader",
+    "MERCHQL_CONTEXT": "contexts/amazon_us.md"
+  }
+}

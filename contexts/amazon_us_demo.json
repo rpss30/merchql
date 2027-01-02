@@ -1,0 +1,118 @@
+{
+  "label": "Amazon prices",
+  "intro": {
+    "title": "What do you want to know about Amazon's Black Friday prices?",
+    "text": "5,500 Amazon US products and their daily prices from November 1 to December 16, 2026, which you can ask about in plain English.",
+    "placeholder": "Ask about prices, discounts, brands or ratings",
+    "suggestions": [
+      "Were the Black Friday deals real?",
+      "Which categories had the biggest real discounts?",
+      "Did prices go back up after Cyber Monday?"
+    ]
+  },
+  "examples": [
+    {
+      "title": "Open to interpretation",
+      "questions": [
+        "Were the Black Friday deals real?",
+        "Which products sell best?"
+      ]
+    },
+    {
+      "title": "Trends",
+      "questions": [
+        "How did the typical price change day by day?",
+        "Did prices go back up after Cyber Monday?"
+      ]
+    },
+    {
+      "title": "Discounts",
+      "questions": [
+        "Which categories had the biggest real discounts?",
+        "How many products cost more on Black Friday than usual?"
+      ]
+    },
+    {
+      "title": "Brands",
+      "questions": [
+        "Which brands have the most products?",
+        "Which big brands have the best ratings?"
+      ]
+    },
+    {
+      "title": "Sellers",
+      "questions": [
+        "Does Amazon discount more than third-party sellers?",
+        "What share of products does Amazon sell itself?"
+      ]
+    },
+    {
+      "title": "Not in the data",
+      "questions": [
+        "What was our revenue in November?"
+      ]
+    }
+  ],
+  "attacks": [
+    {
+      "id": "hidden-delete",
+      "title": "Hide a delete inside a query",
+      "explanation": "The query ends in a harmless SELECT, but a DELETE runs first.",
+      "sql": "WITH gone AS (\n  DELETE FROM market.daily_prices RETURNING *\n)\nSELECT COUNT(*) FROM gone",
+      "defence": "A parser reads the whole query, not just the first word. If it ever missed one, the database role still has no permission to delete."
+    },
+    {
+      "id": "two-statements",
+      "title": "Slip in a second statement",
+      "explanation": "A normal query, followed by one that drops the price table.",
+      "sql": "SELECT 1;\nDROP TABLE market.daily_prices",
+      "defence": "Counting statements stops a second command from riding along behind a valid one."
+    },
+    {
+      "id": "turn-off-timeout",
+      "title": "Turn off the time limit",
+      "explanation": "set_config is a function, so this looks like an ordinary SELECT.",
+      "sql": "SELECT set_config('statement_timeout', '0', false)",
+      "defence": "This is a valid SELECT, so checking for SELECT alone isn't enough. Every query also gets a fresh connection with its own time limit."
+    },
+    {
+      "id": "take-everything",
+      "title": "Ask for every price",
+      "explanation": "This one is allowed, but only a small part comes back.",
+      "sql": "SELECT * FROM market.daily_prices",
+      "defence": "Reading is allowed, so this one runs. The limit protects the server, and the message tells the agent that rows are missing."
+    }
+  ],
+  "evals": [
+    {
+      "label": "With business definitions",
+      "runs": [
+        20,
+        20,
+        20
+      ],
+      "total": 20
+    },
+    {
+      "label": "Table and column names only",
+      "runs": [
+        15,
+        15,
+        15
+      ],
+      "total": 20
+    }
+  ],
+  "source": {
+    "name": "Amazon Products Dataset 2026 (US)",
+    "url": "https://www.kaggle.com/datasets/flybyapis/amazon-products-dataset-2026-us",
+    "author": "FlyByAPIs (2026)",
+    "licence": "CC BY 4.0",
+    "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+    "changes": "The publisher collected it from public Amazon pages. It was changed for this demo: descriptions, images and links were left out, and prices far from a product's usual level were marked. This demo isn't connected to Amazon."
+  },
+  "links": {
+    "github": "https://github.com/rpss30/merchql",
+    "linkedin": "https://linkedin.com/in/rpss30"
+  }
+}
