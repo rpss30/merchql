@@ -110,3 +110,21 @@ def test_the_role_can_only_read(sql):
 def test_neither_role_can_read_the_other_warehouse():
     refused("merchql", ROLE, "SELECT 1 FROM mart.fact_sales LIMIT 1")
     refused(DATABASE, "merchql_reader", "SELECT 1 FROM market.products LIMIT 1")
+
+
+def test_each_table_has_its_own_notes(amazon, monkeypatch):
+    monkeypatch.setattr(server, "CONTEXT_FILE", "contexts/amazon_us.md")
+    prices = server.describe_table("market.daily_prices")["notes"]
+    products = server.describe_table("market.products")["notes"]
+    assert "Real Black Friday discount" in prices
+    assert "no sales, revenue" in products
+    assert "Real Black Friday discount" not in products
+
+
+def test_every_gold_query_returns_a_complete_result(amazon):
+    with open("evals/questions_amazon_us.jsonl") as file:
+        questions = [json.loads(line) for line in file]
+    assert len({question["id"] for question in questions}) == 20
+    for question in questions:
+        result = server.run_query(question["gold_sql"])
+        assert result["rows"] and not result["truncated"], question["id"]
