@@ -1,4 +1,5 @@
 import type { ComponentProps } from "react";
+import { DatasetSwitch } from "./DatasetSwitch";
 import { Examples } from "./Examples";
 import { Icon } from "./Icon";
 import styles from "./Sidebar.module.css";
@@ -11,11 +12,12 @@ export const VIEWS = [
 ] as const;
 export type View = (typeof VIEWS)[number]["id"];
 
-type Props = { view: View } & ComponentProps<typeof Examples>;
+type Props = { view: View } & Omit<ComponentProps<typeof DatasetSwitch>, "view"> &
+  ComponentProps<typeof Examples>;
 
-/** The name, navigation and example questions. On phones, a bar at the
- * bottom, and the examples move to the Ask page. */
-export function Sidebar({ view, examples, canAsk, onAsk }: Props) {
+/** The name, dataset switch, navigation and example questions. On phones, the
+ * navigation is a bar at the bottom, and the examples move to the Ask page. */
+export function Sidebar({ view, dataset, datasets, examples, canAsk, onAsk }: Props) {
   return (
     <div className={styles.sidebar}>
       <div className={styles.brand}>
@@ -25,6 +27,7 @@ export function Sidebar({ view, examples, canAsk, onAsk }: Props) {
           MerchQL
         </a>
       </div>
+      <DatasetSwitch dataset={dataset} datasets={datasets} view={view} />
       <nav className={styles.nav} aria-label="Main">
         {VIEWS.map(({ id, name }) => (
           <a key={id} href={`#${id}`} aria-current={view === id ? "page" : undefined}>

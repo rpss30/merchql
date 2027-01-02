@@ -6,7 +6,7 @@ Usage, from the project folder:
     python -m evals.run_eval evals/questions.jsonl retail_uk \\
         --context contexts/retail_uk.md
 
-The dataset name picks the connection settings in evals/datasets.json.
+The dataset name picks the connection settings in datasets.json.
 """
 
 import argparse
@@ -154,17 +154,18 @@ def print_report(records):
 def main():
     parser = argparse.ArgumentParser(description="Score the agent.")
     parser.add_argument("questions", type=Path, help="a .jsonl questions file")
-    parser.add_argument("dataset", help="a name in evals/datasets.json")
+    parser.add_argument("dataset", help="a name in datasets.json")
     parser.add_argument("--only", nargs="+", metavar="ID", help="run only these")
     parser.add_argument("--context", type=Path, help="a business context file")
     options = parser.parse_args()
 
-    datasets = json.loads((EVALS / "datasets.json").read_text())
+    datasets = json.loads((EVALS.parent / "datasets.json").read_text())
     if options.dataset not in datasets:
         parser.error(f"unknown dataset. Choose from: {', '.join(datasets)}")
     # The agent passes these settings on to the MCP server it starts.
     os.environ.update(datasets[options.dataset])
-    # Without --context this is the baseline, whatever the shell has set.
+    # Without --context this is the baseline, so drop the context file that
+    # datasets.json or the shell names.
     os.environ.pop("MERCHQL_CONTEXT", None)
     if options.context:
         if not options.context.is_file():

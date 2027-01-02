@@ -1,5 +1,14 @@
 import { afterEach, expect, test, vi } from "vitest";
-import { ApiError, ask, type AskEvent } from "./api";
+import {
+  ApiError,
+  ask,
+  type AskEvent,
+  getContent,
+  getRows,
+  getStatus,
+  getTables,
+  runAttack,
+} from "./api";
 
 const STREAM = [
   'event: started\ndata: {"conversation_id": "c1", "questions_left": 19}\n\n',
@@ -8,7 +17,10 @@ const STREAM = [
   'event: answer\ndata: {"text": "Ireland, £603,117."}\n\n',
 ].join("");
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  history.replaceState(null, "", "/");
+});
 
 /** Make fetch return these pieces of a stream, one network chunk each. */
 function serve(pieces: Uint8Array[], breaks = false) {
@@ -61,6 +73,32 @@ test("sends the question, conversation and access code", async () => {
     conversation_id: "c1",
   });
   expect(options!.headers).toMatchObject({ "X-Access-Code": "test-code" });
+});
+
+test("every request about the data names the dataset in the address", async () => {
+  history.replaceState(null, "", "/?data=amazon_us#data");
+  const fetch = vi.fn(async (_url: string) => Response.json({}));
+  vi.stubGlobal("fetch", fetch);
+  await Promise.all([getContent(), getTables(), getRows("a.b"), runAttack("x"), getStatus()]);
+  expect(fetch.mock.calls.map(([url]) => url)).toEqual([
+    "/api/demo?dataset=amazon_us",
+    "/api/tables?dataset=amazon_us",
+    "/api/tables/a.b/rows?dataset=amazon_us",
+    "/api/attacks/x?dataset=amazon_us",
+    "/api/status", // the limits are shared
+  ]);
+
+  const asked = serve([bytes(STREAM)]);
+  await collect();
+  expect(asked.mock.calls[0]![0]).toBe("/api/ask?dataset=amazon_us");
+});
+
+test("an odd dataset name can't change the request", async () => {
+  history.replaceState(null, "", "/?data=a%26b%3Dc%23");
+  const fetch = vi.fn(async (_url: string) => Response.json({}));
+  vi.stubGlobal("fetch", fetch);
+  await getTables();
+  expect(fetch.mock.calls[0]![0]).toBe("/api/tables?dataset=a%26b%3Dc%23");
 });
 
 test("an odd character in the access code does not break the request", async () => {

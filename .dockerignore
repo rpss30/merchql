@@ -2,6 +2,7 @@
 *
 !agent.py
 !server.py
+!datasets.json
 !requirements-web.txt
 !web/*.py
 !contexts

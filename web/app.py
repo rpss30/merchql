@@ -30,6 +30,7 @@ from web.warehouse import Warehouse, WarehouseLost
 
 logger = logging.getLogger(__name__)
 
+DATASETS = Path("datasets.json")  # the first one is the default
 SECONDS_PER_QUESTION = 90
 STEP_CHARACTERS = 2000  # how much of a tool's output the page gets to show
 
@@ -52,6 +53,51 @@ class Refused(Exception):
 
     def __init__(self, status, code, message):
         self.status, self.code, self.message = status, code, message
+
+
+class Dataset:
+    """One warehouse the visitor can choose: its page text and its MCP server."""
+
+    def __init__(self, name, settings):
+        self.name = name
+        self.content = json.loads(Path(f"contexts/{name}_demo.json").read_text())
+        self.attacks = {attack["id"]: attack for attack in self.content["attacks"]}
+        # The dataset's own settings win over any left in the environment.
+        server = agent.server_parameters()
+        server.env.update(settings)
+        self.warehouse = Warehouse(server)
+        # The warehouse only changes when it is rebuilt, so keep what we have read.
+        self.saved_tables = []
+        self.saved_rows = {}
+
+    async def call_tool(self, name, arguments):
+        """Call a tool that should not fail, and return its result."""
+        result = await self.warehouse.call_tool(name, arguments)
+        if result.is_error:
+            logger.error("%s failed: %s", name, result.content[0].text)
+            raise WarehouseLost(name)
+        return result.structured_content
+
+    async def tables(self):
+        if not self.saved_tables:
+            names = (await self.call_tool("list_tables", {}))["result"]
+            tables = []
+            for name in names:
+                description = await self.call_tool("describe_table", {"name": name})
+                sql = f"SELECT COUNT(*) FROM {name}"
+                count = (await self.call_tool("run_query", {"sql": sql}))["rows"][0][0]
+                tables.append({"name": name, "row_count": count, **description})
+            self.saved_tables = tables
+        return self.saved_tables
+
+    async def rows(self, table):
+        # Only a name from our own list ever becomes part of the SQL.
+        if table not in [known["name"] for known in await self.tables()]:
+            raise HTTPException(404)
+        if table not in self.saved_rows:
+            sql = f"SELECT * FROM {table}"
+            self.saved_rows[table] = await self.call_tool("run_query", {"sql": sql})
+        return self.saved_rows[table]
 
 
 def describe_step(call):
@@ -101,15 +147,13 @@ def create_app(claude=None, now=time.time):
         now,
     )
     access_code = os.environ.get("DEMO_ACCESS_CODE", "")
-    content_file = os.environ.get("DEMO_CONTENT", "contexts/retail_uk_demo.json")
-    content = json.loads(Path(content_file).read_text())
-    attacks = {attack["id"]: attack for attack in content["attacks"]}
+    datasets = {
+        name: Dataset(name, settings)
+        for name, settings in json.loads(DATASETS.read_text()).items()
+    }
+    default_dataset = next(iter(datasets))
 
     claude = claude or anthropic.AsyncAnthropic(timeout=60, max_retries=1)
-    warehouse = Warehouse(agent.server_parameters())
-    # The warehouse only changes when it is rebuilt, so keep what we have read.
-    saved_tables = []
-    saved_rows = {}
     # asyncio forgets tasks that nothing refers to, so hold on to running questions.
     tasks = set()
 
@@ -121,8 +165,8 @@ def create_app(claude=None, now=time.time):
     @asynccontextmanager
     async def lifespan(app):
         background = [
-            asyncio.create_task(warehouse.run()),
             asyncio.create_task(clean_up_every_hour()),
+            *(asyncio.create_task(d.warehouse.run()) for d in datasets.values()),
         ]
         yield
         for task in background:
@@ -151,9 +195,19 @@ def create_app(claude=None, now=time.time):
         message = "Ask a question of up to 500 characters."
         return await refused(request, Refused(422, "invalid", message))
 
+    def chosen_dataset(dataset: str = default_dataset):
+        """Find the dataset named in the address, as in ?dataset=retail_uk."""
+        if dataset not in datasets:
+            raise Refused(404, "unknown_dataset", "There is no dataset with that name.")
+        return datasets[dataset]
+
+    Chosen = Annotated[Dataset, Depends(chosen_dataset)]
+
     # --- Asking ---
 
-    async def answer_question(question_id, conversation_id, question, visitor, events):
+    async def answer_question(
+        dataset, question_id, conversation_id, question, visitor, events
+    ):
         """Run the agent and put each event on the queue. None marks the end."""
         spend = agent.Spend()
         started = time.monotonic()
@@ -169,7 +223,7 @@ def create_app(claude=None, now=time.time):
                 answer = await agent.ask(
                     question,
                     claude,
-                    warehouse,
+                    dataset.warehouse,
                     on_tool_call=on_tool_call,
                     history=store.history(conversation_id),
                     spend=spend,
@@ -214,7 +268,10 @@ def create_app(claude=None, now=time.time):
         events.put_nowait(None)
 
     async def start_question(
-        body: Question, request: Request, x_access_code: str = Header(default="")
+        dataset: Chosen,
+        body: Question,
+        request: Request,
+        x_access_code: str = Header(default=""),
     ):
         """Check every limit, then start the question and return its event queue.
 
@@ -242,7 +299,7 @@ def create_app(claude=None, now=time.time):
         # paid either way, and this way the real cost is recorded.
         task = asyncio.create_task(
             answer_question(
-                question_id, conversation_id, body.question, visitor, events
+                dataset, question_id, conversation_id, body.question, visitor, events
             )
         )
         tasks.add(task)
@@ -257,29 +314,11 @@ def create_app(claude=None, now=time.time):
 
     # --- The other pages ---
 
-    async def call_tool(name, arguments):
-        """Call a tool that should not fail, and return its result."""
-        result = await warehouse.call_tool(name, arguments)
-        if result.is_error:
-            logger.error("%s failed: %s", name, result.content[0].text)
-            raise WarehouseLost(name)
-        return result.structured_content
-
-    async def all_tables():
-        if not saved_tables:
-            names = (await call_tool("list_tables", {}))["result"]
-            tables = []
-            for name in names:
-                description = await call_tool("describe_table", {"name": name})
-                sql = f"SELECT COUNT(*) FROM {name}"
-                count = (await call_tool("run_query", {"sql": sql}))["rows"][0][0]
-                tables.append({"name": name, "row_count": count, **description})
-            saved_tables[:] = tables
-        return saved_tables
-
     @app.get("/api/health")
     async def health():
-        await call_tool("run_query", {"sql": "SELECT 1"})
+        # Every dataset must answer, so a deploy that is missing one is noticed.
+        query = ("run_query", {"sql": "SELECT 1"})
+        await asyncio.gather(*(d.call_tool(*query) for d in datasets.values()))
         return {"status": "ok"}
 
     @app.get("/api/status")
@@ -291,32 +330,29 @@ def create_app(claude=None, now=time.time):
         }
 
     @app.get("/api/demo")
-    async def demo():
-        return content
+    async def demo(dataset: Chosen):
+        names = [
+            {"name": d.name, "label": d.content["label"]} for d in datasets.values()
+        ]
+        return {**dataset.content, "dataset": dataset.name, "datasets": names}
 
     @app.get("/api/tables")
-    async def tables():
-        return await all_tables()
+    async def tables(dataset: Chosen):
+        return await dataset.tables()
 
     @app.get("/api/tables/{name}/rows")
-    async def table_rows(name: str):
-        # Only a name from our own list ever becomes part of the SQL.
-        if name not in [table["name"] for table in await all_tables()]:
-            raise HTTPException(404)
-        if name not in saved_rows:
-            sql = f"SELECT * FROM {name}"
-            saved_rows[name] = await call_tool("run_query", {"sql": sql})
-        return saved_rows[name]
+    async def table_rows(name: str, dataset: Chosen):
+        return await dataset.rows(name)
 
     @app.post("/api/attacks/{attack_id}")
-    async def attack(attack_id: str, request: Request):
+    async def attack(attack_id: str, dataset: Chosen, request: Request):
         """Run one of the fixed attacks. The visitor only chooses which."""
-        if attack_id not in attacks:
+        if attack_id not in dataset.attacks:
             raise HTTPException(404)
         store.count_lookup(store.visitor(request.client.host))
         started = time.monotonic()
-        sql = attacks[attack_id]["sql"]
-        result = await warehouse.call_tool("run_query", {"sql": sql})
+        sql = dataset.attacks[attack_id]["sql"]
+        result = await dataset.warehouse.call_tool("run_query", {"sql": sql})
         data = None if result.is_error else result.structured_content
         return {
             "is_error": bool(result.is_error),
