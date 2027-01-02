@@ -38,6 +38,11 @@ export function answerWith(
 }
 
 export const CONTENT: Content = {
+  dataset: "shop",
+  datasets: [
+    { name: "shop", label: "Gift shop" },
+    { name: "prices", label: "Online prices" },
+  ],
   intro: {
     title: "What do you want to know?",
     text: "Two years of sales.",

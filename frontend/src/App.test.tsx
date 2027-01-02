@@ -232,6 +232,36 @@ test("the logo links to the home page", async () => {
   expect(logo.getAttribute("href")).toBe("/");
 });
 
+test("the switch links to each dataset and marks the one in use", async () => {
+  await open();
+  const links = within(screen.getByRole("navigation", { name: "Dataset" }));
+  const shop = links.getByRole("link", { name: "Gift shop" });
+  const prices = links.getByRole("link", { name: "Online prices" });
+  // The first one is the default, so its address stays short.
+  expect(shop.getAttribute("href")).toBe("/#ask");
+  expect(prices.getAttribute("href")).toBe("/?data=prices#ask");
+  expect(shop.getAttribute("aria-current")).toBe("true");
+  expect(prices.getAttribute("aria-current")).toBeNull();
+});
+
+test("switching keeps the visitor on the same page", async () => {
+  location.hash = "#how";
+  render(<App />);
+  const link = await screen.findByRole("link", { name: "Online prices" });
+  expect(link.getAttribute("href")).toBe("/?data=prices#how");
+});
+
+test("an unknown dataset in the address offers the way back", async () => {
+  vi.mocked(api.getContent).mockRejectedValue(
+    new api.ApiError("unknown_dataset", "There is no dataset with that name."),
+  );
+  render(<App />);
+  const alert = within(await screen.findByRole("alert"));
+  expect(alert.getByText("There is no dataset with that name.")).toBeTruthy();
+  expect(alert.getByRole("link", { name: "Go to the demo" }).getAttribute("href")).toBe("/");
+  expect(alert.queryByRole("button", { name: "Try again" })).toBeNull();
+});
+
 test("an example in the sidebar is asked, from any page", async () => {
   location.hash = "#how";
   render(<App />);

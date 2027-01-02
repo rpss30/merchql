@@ -75,6 +75,8 @@ export type AttackResult = {
 };
 
 export type Content = {
+  dataset: string; // the one in use
+  datasets: { name: string; label: string }[]; // the default comes first
   intro: { title: string; text: string; placeholder: string; suggestions: string[] };
   examples: { title: string; questions: string[] }[];
   attacks: Attack[];
@@ -129,13 +131,20 @@ async function request(url: string, options?: RequestInit): Promise<Response> {
 const load = async (url: string, options?: RequestInit) =>
   (await request(url, options)).json();
 
+/** Add the dataset named in the page's address, as in /?data=amazon_us.
+ * Without one, the server uses its default. */
+function inDataset(url: string): string {
+  const name = new URLSearchParams(location.search).get("data");
+  return name ? `${url}?dataset=${encodeURIComponent(name)}` : url;
+}
+
 export const getStatus = (): Promise<Status> => load("/api/status");
-export const getContent = (): Promise<Content> => load("/api/demo");
-export const getTables = (): Promise<Table[]> => load("/api/tables");
+export const getContent = (): Promise<Content> => load(inDataset("/api/demo"));
+export const getTables = (): Promise<Table[]> => load(inDataset("/api/tables"));
 export const getRows = (table: string): Promise<TableRows> =>
-  load(`/api/tables/${encodeURIComponent(table)}/rows`);
+  load(inDataset(`/api/tables/${encodeURIComponent(table)}/rows`));
 export const runAttack = (id: string): Promise<AttackResult> =>
-  load(`/api/attacks/${encodeURIComponent(id)}`, { method: "POST" });
+  load(inDataset(`/api/attacks/${encodeURIComponent(id)}`), { method: "POST" });
 
 /** Ask a question and yield each event as the server sends it. */
 export async function* ask(
@@ -143,7 +152,7 @@ export async function* ask(
   conversationId: string | null,
   accessCode: string,
 ): AsyncGenerator<AskEvent> {
-  const response = await request("/api/ask", {
+  const response = await request(inDataset("/api/ask"), {
     method: "POST",
     headers: {
       "Content-Type": "application/json",

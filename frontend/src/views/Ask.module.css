@@ -140,6 +140,6 @@
     scroll-margin-top: 14px;
   }
   .thread article:last-child {
-    min-height: calc(100dvh - 280px);
+    min-height: calc(100dvh - 334px);
   }
 }
