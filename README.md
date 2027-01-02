@@ -4,7 +4,9 @@ A store manager asks a sales question in plain English. An LLM agent answers it 
 
 **[Try the live demo](https://merchql.duckdns.org)**. You can ask about a UK gift shop's sales or [Amazon's Black Friday prices](https://merchql.duckdns.org/?data=amazon_us), or attack either database from the "Try to break it" page.
 
-![The demo answering "Which country outside the UK is our best market?"](docs/demo.gif)
+![The demo answering "Which country outside the UK is our best market?", then switching to the Amazon data and answering "Were the Black Friday deals real?"](docs/demo.gif)
+
+Recorded on the live site, with the waits played at 3x speed.
 
 ## How it works
 
