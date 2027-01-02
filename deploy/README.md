@@ -3,7 +3,7 @@
 The demo is two containers: the web app and its own Postgres. They run on a small Ubuntu server that also hosts another project, and that project's Caddy proxy forwards the demo's address to the web app.
 
 - **No open ports:** only the proxy can reach the web app, and only the web app can reach Postgres.
-- **Memory limits:** 384 MB for the web app and 256 MB for Postgres, so the demo can't take the other project's memory.
+- **Memory limits:** 384 MB for the web app and 256 MB for Postgres, so the demo can't take the other project's memory. They can also use up to 256 MB and 128 MB of swap.
 - **Secrets:** they live in `.env.production` on the server, which is never committed.
 
 Unless a step says otherwise, run these commands on the server, in the folder that holds `docker-compose.yml` and `.env.production`.
@@ -14,14 +14,20 @@ You need Docker, and a Docker network that a Caddy container is already on.
 
 1. Copy `docker-compose.yml` to the server, and `env.example` as `.env.production`.
 2. Run `chmod 600 .env.production`, then fill it in. Set `EDGE_NETWORK` to the proxy's network if it isn't `joblens_edge`.
-3. Start the containers:
+3. Start the database:
+
+   ```bash
+   docker compose --env-file .env.production up -d --wait merchql-db
+   ```
+
+4. Load the data, as described below.
+5. Start the web app:
 
    ```bash
    docker compose --env-file .env.production up -d --wait
    ```
 
-4. Load the data, as described below.
-5. Add the address to the Caddyfile and reload Caddy. It gets the HTTPS certificate by itself.
+6. Add the address to the Caddyfile and reload Caddy. It gets the HTTPS certificate by itself.
 
    ```
    demo.example.com {
@@ -34,15 +40,23 @@ You need Docker, and a Docker network that a Caddy container is already on.
 
 ## Load the data
 
-Run this on the computer that has the warehouse, from the repository's main folder:
+Run these on the computer that has the warehouses, from the repository's main folder:
 
 ```bash
-deploy/load_data.sh ssh user@server
+deploy/load_data.sh retail_uk ssh user@server
 ```
 
-It copies only the `mart` tables, sets up the read-only role, then checks the row counts and the role's permissions. It all happens in one transaction, so a failed load changes nothing. It is safe to run again.
+```bash
+deploy/load_data.sh amazon_us ssh user@server
+```
+
+Each one copies only that dataset's tables, sets up its read-only role, then checks the row counts and the role's permissions. The copy happens in one transaction, so a failed load changes nothing. It is safe to run again.
+
+The web app reports itself as unhealthy until every dataset in `datasets.json` is loaded.
 
 ## Update the demo
+
+If the new version adds a dataset, load its data first. The running version ignores it.
 
 Every merge to `main` is tested, built and published by GitHub Actions. Updating the server is a separate step, done by hand.
 
@@ -54,7 +68,7 @@ Every merge to `main` is tested, built and published by GitHub Actions. Updating
    docker compose --env-file .env.production up -d --wait
    ```
 
-To go back, set the previous commit ID and run the same commands.
+To go back, set the previous commit ID and run the same commands. If `docker-compose.yml` changed too, put the old one back first.
 
 ## Change the daily budget or access code
 
