@@ -88,7 +88,7 @@ python agent.py "What % of our sales get returned?"
 npx @modelcontextprotocol/inspector .venv/bin/python server.py
 
 # Run the tests, then the eval (20 questions, about 40 cents)
-python -m pytest
+python -m pytest --ignore tests/test_amazon_us.py   # that file needs the second warehouse, below
 python -m evals.run_eval evals/questions.jsonl retail_uk --context contexts/retail_uk.md
 ```
 
@@ -111,4 +111,19 @@ The database steps use the standard `PG*` variables. If your server requires pas
 - **Cancellations:** the data can't separate cancelled orders from returned goods, so they are reported together.
 - **Not in the data:** cost, profit and stock.
 
-*A second dataset is planned.*
+### Second warehouse: Amazon US
+
+A different company's data, to check that the same agent and server work on it unchanged. It is a separate database with its own tables and read-only role. Its eval hasn't been run yet.
+
+```bash
+python scripts/download_amazon_us.py
+scripts/build_amazon_us.sh
+python -m pytest tests/test_amazon_us.py
+```
+
+Source: FlyByAPIs (2026), [Amazon Products Dataset 2026 (US)](https://www.kaggle.com/datasets/flybyapis/amazon-products-dataset-2026-us), from the study [Are Black Friday deals real?](https://flybyapis.com/research/are-black-friday-deals-real/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). 5,500 products and their daily prices from 1 November to 16 December 2026, collected by the publisher from Amazon product pages.
+
+- **Left out:** product descriptions, images and links.
+- **Brands:** four brands that differ only in capital letters are merged.
+- **Suspect prices:** 22 prices more than 10 times above or below the product's median are kept and marked.
+- **Not in the data:** sales, revenue, customers, cost and stock levels.
